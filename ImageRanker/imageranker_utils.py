@@ -60,6 +60,17 @@ def show_score_hist(ratings, bins=300):
     fig_score_hist = plt.hist(x=ratings, bins=bins)
     return fig_score_hist
 
+def init_img_ratings(target_path):
+    image_list = check_for_imgs(target_path)
+    if not check_for_ratings(target_path):
+        ratings = create_ratings_file()
+    if not validate_ratings(image_list, ratings):
+        populate_missing_imgs(image_list, ratings)
+    show_score_hist(ratings)
+    return image_list, ratings
+
+
+
 
 
 
