@@ -74,8 +74,7 @@ def init_img_ratings(target_path):
 
 
 
-# Start ranking images
-## Select a batch of images
+### Select a batch of images
 def define_score_window(centre, amplitude):
     ### TODO how should this be constrained? in the mockup, the centre score is set and a window around it is defined (centre && amplitude, respectively)
     max_score = centre + amplitude
@@ -101,7 +100,7 @@ def make_image_batch(image_list, target_areas, group_size=100):
     return batch_imgs
 
 
-
+### Score Pairs Within Batch Images
 checked_hash = [] # hash representing image pairs that have already been checked
 def choose_img_pair(img_batch, checked_hash):
     ''' choose 2 images to be compared, that haven't yet beeen compared '''
