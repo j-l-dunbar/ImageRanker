@@ -1,0 +1,103 @@
+import matplotlib.pyplot as plt
+import numpy as np
+import datetime
+import os
+
+# Check the folder for valid images
+def check_for_imgs(target_path, valid_img_types=['.jpeg', '.jpg', '.png', '.webp']):
+    ''' find all the valid images in the target path '''
+    ### TODO define valid image types
+    ### find all acceptable matching files
+    for root, dirs, files in os.walk(target_path):
+        imgs_in_target = [name for name in files if os.path.basename(name) in valid_img_types]
+    return imgs_in_target
+
+# Check if there's a 'ratings.csv' file
+def check_for_ratings(target_path):
+    ''' look for ratings.csv file '''
+    ratings_in_target = True
+    return ratings_in_target
+
+## If not, make 'ratings.csv'
+def create_ratings_file():
+    ''' if ratings.csv doesn't exist, make the file '''
+    ### TODO How many columns should this have? Is there more data than just the raw score I should keep track of? 
+    ####    - file_name, rating, date_added, times_checked, checked_against? (this might get too big, could be better than the hash table?)
+    ## If not, populate the ratings file with default scores (1000)
+    # TODO funciton that adds images missing from the ratings file
+    ratings = {}
+    return ratings
+
+# Check if all the files are present in ratings.csv
+def validate_ratings(image_list, ratings):
+    ''' see if all the images are present in the ratings.csv file '''
+    # TODO check ratings file to see all items in image_list are present
+    all_imgs_present_bool = True
+    return all_imgs_present_bool
+
+def imgs_missing_rating(image_list, ratings):
+    ''' all the images that do not have an entry in the ratings file '''
+    rated = ratings.keys()
+    missing_imgs = []
+    for im in image_list: 
+        if im not in rated:
+            missing_imgs.append(im)
+    return missing_imgs
+
+## If not, populate the ratings file with default scores (1000)
+def populate_missing_imgs(image_list, ratings, default_score=1000):
+    ''' add all files missing files to the ratings.csv file with a default score '''
+    ### TODO I need to make this faster than it is implemented in the mockup
+    missing_imgs = imgs_missing_rating(image_list, ratings)
+    for im in missing_imgs: # TODO using a dictionary for this might not be the optimal solution -- I should look at making this a Dataframe object
+        ratings[im] = [default_score, datetime.date(), 1, []] # [rating, date_added, times_checked, checked_against]
+    return ratings
+
+
+
+
+# Show historgram of scores
+def show_score_hist(ratings, bins=300):
+    ''' show a historgram of all the ratings in the ratings.csv file '''
+    fig_score_hist = plt.hist(x=ratings, bins=bins)
+    return fig_score_hist
+
+
+
+
+# Start ranking images
+## Select a batch of images
+def select_batch_imgs(images, group_size, score_window):
+    ''' select a subset of all the images to be compared to each other as a batch '''
+    batch_imgs = np.random.Generator.choice(images, group_size)
+    return batch_imgs
+
+def define_score_window(centre, amplitude):
+    ### TODO how should this be constrained? in the mockup, the centre score is set and a window around it is defined (centre && amplitude, respectively)
+    max_score = centre + amplitude
+    min_score = centre - amplitude
+    return [max_score, min_score]
+
+checked_hash = [] # hash representing image pairs that have already been checked
+def choose_img_pair(img_batch, checked_hash):
+    ''' choose 2 images to be compared, that haven't yet beeen compared '''
+    img1, img2 = ['',''] # TODO random selection funciton
+    return img1, img2
+
+def gen_pair_hash(img1, img2, checked_hash):
+    ''' Adds the hash of the two images being compared to the hash table'''
+    hashed_pair = '' # TODO funciton that combines the two image names, such that the pair can be easily ID'd, regardless of order
+    checked_hash.append(hashed_pair)
+    return checked_hash
+
+def score_img_pair(img1, img2, ratings):
+    ''' show the two images, wait for user input, select winner/loser '''
+    # TODO show two images
+    # TODO prompt user for selection
+    winner = '' # the image selected
+    loser = '' # the image not selected 
+    return winner, loser
+
+def update_scores(img1, img2, ratings):
+    ''' increase winner's score, decrease loser's score '''
+    pass
