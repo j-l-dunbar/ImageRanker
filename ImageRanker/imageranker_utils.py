@@ -3,6 +3,7 @@ import numpy as np
 import datetime
 import os
 
+### Setup Dataframe
 # Check the folder for valid images
 def check_for_imgs(target_path, valid_img_types=['.jpeg', '.jpg', '.png', '.webp']):
     ''' find all the valid images in the target path '''
@@ -53,9 +54,6 @@ def populate_missing_imgs(image_list, ratings, default_score=1000):
         ratings[im] = [default_score, datetime.date(), 1, []] # [rating, date_added, times_checked, checked_against]
     return ratings
 
-
-
-
 # Show historgram of scores
 def show_score_hist(ratings, bins=300):
     ''' show a historgram of all the ratings in the ratings.csv file '''
@@ -67,16 +65,31 @@ def show_score_hist(ratings, bins=300):
 
 # Start ranking images
 ## Select a batch of images
-def select_batch_imgs(images, group_size, score_window):
-    ''' select a subset of all the images to be compared to each other as a batch '''
-    batch_imgs = np.random.Generator.choice(images, group_size)
-    return batch_imgs
-
 def define_score_window(centre, amplitude):
     ### TODO how should this be constrained? in the mockup, the centre score is set and a window around it is defined (centre && amplitude, respectively)
     max_score = centre + amplitude
     min_score = centre - amplitude
     return [max_score, min_score]
+
+def slice_valid_imgs(score_windows):
+    ''' find all images that are within the valid score window '''
+    for window in score_windows:
+        pass # TODO need to find a way to slice the images based on their ratings (for multiple valid windows)
+    valid_images = [] # all imges wihtin any of the score windows
+    return valid_images
+
+def select_batch(valid_images, group_size, score_window):
+    ''' select a subset of all the valid images to be compared to each other as a batch '''
+    batch_imgs = np.random.Generator.choice(valid_images, group_size) 
+    return batch_imgs
+
+def make_image_batch(image_list, target_areas, group_size=100):
+    score_windows = [define_score_window(centre, amplitude) for [centre, amplitude] in target_areas]
+    valid_images = slice_valid_imgs(score_windows)
+    batch_imgs = select_batch(valid_images, group_size)
+    return batch_imgs
+
+
 
 checked_hash = [] # hash representing image pairs that have already been checked
 def choose_img_pair(img_batch, checked_hash):
