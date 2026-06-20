@@ -7,7 +7,6 @@ import os
 # Check the folder for valid images
 def check_for_imgs(target_path, valid_img_types=['.jpeg', '.jpg', '.png', '.webp']):
     ''' find all the valid images in the target path '''
-    ### TODO define valid image types
     ### find all acceptable matching files
     for root, dirs, files in os.walk(target_path):
         imgs_in_target = [name for name in files if os.path.basename(name) in valid_img_types]
