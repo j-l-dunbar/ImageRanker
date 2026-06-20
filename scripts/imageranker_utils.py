@@ -61,12 +61,28 @@ def read_csv_df(target_path, fname_ratings):
     if os.path.exists(fpath_ratings):
         with open(fpath_ratings) as f: 
             df_ratings = pd.read_csv(f)
+    df_ratings = df_ratings[df_ratings.rating !=0]
     return df_ratings
 
 # Show historgram of scores
-def show_score_hist(ratings, bins=300):
+def show_score_hist(ratings_array, centres_w_amp, bins=300):
     ''' show a historgram of all the ratings in the ratings.csv file '''
-    fig_score_hist = plt.hist(x=ratings, bins=bins)
+    hist_counts, hist_bins = np.histogram(ratings_array, bins=bins)
+    fig_score_hist = plt.stairs(hist_counts, hist_bins)
+    for i, [centre_val, amplitude] in enumerate(centres_w_amp):
+        in_range = ratings_array[ratings_array.rating.between(centre_val-amplitude, centre_val+amplitude)].shape[0]
+        print(f'{in_range} in span_{i}')
+        if i==0: 
+            plt.text(x=centre_val, y=0, s=in_range, size=10,
+                    horizontalalignment='center', 
+                    verticalalignment='bottom')
+        else: 
+            plt.text(x=centre_val, y=0, s=f'span_{i}', size=10,
+                    horizontalalignment='center', 
+                    verticalalignment='bottom')
+        plt.axvline(x=centre_val, c='r', alpha=0.2)
+        plt.axvline(x=centre_val+amplitude, c='g', alpha=0.2)
+        plt.axvline(x=centre_val-amplitude, c='g', alpha=0.2)     
     return fig_score_hist
 
 def init_img_ratings(target_path):
