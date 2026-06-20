@@ -12,21 +12,15 @@ def check_for_imgs(target_path, valid_img_types=['.jpeg', '.jpg', '.png', '.webp
         imgs_in_target = [name for name in files if os.path.basename(name) in valid_img_types]
     return imgs_in_target
 
-# Check if there's a 'ratings.csv' file
-def check_for_ratings(target_path, fname_ratings='ratings.csv'):
-    ''' look for ratings.csv file '''
-    fpath_ratings = os.path.join(target_path, fname_ratings)
-    ratings_in_target =  os.path.exists(fpath_ratings)
-    return ratings_in_target
-
-## If not, make 'ratings.csv'
-def create_ratings_file():
-    ''' if ratings.csv doesn't exist, make the file '''
-    ### TODO How many columns should this have? Is there more data than just the raw score I should keep track of? 
-    ####    - file_name, rating, date_added, times_checked, checked_against? (this might get too big, could be better than the hash table?)
-    ## If not, populate the ratings file with default scores (1000)
-    # TODO funciton that adds images missing from the ratings file
-    ratings = {}
+def get_ratings_file(ratings_path, ratings={}):
+    if os.path.exists(ratings_path):
+        with open(ratings_path, 'r') as f:
+            reader = csv.reader(f)
+            next(reader)  # Skip the header row
+            for row in reader:
+                filename, rating = row
+                ratings[filename] = float(rating)
+    print(f'{len(ratings.keys())} entries')
     return ratings
 
 # Check if all the files are present in ratings.csv
@@ -105,16 +99,14 @@ def show_score_hist(ratings_array, centres_w_amp, bins=300):
         plt.axvline(x=centre_val-amplitude, c='g', alpha=0.2)     
     return fig_score_hist
 
-def init_img_ratings(target_path):
+def init_img_ratings(target_path, fname_ratings):
     image_list = check_for_imgs(target_path)
-    if not check_for_ratings(target_path):
-        ratings = create_ratings_file()
+    ratings_path = os.path.join(target_path, fname_ratings)
+    ratings = get_ratings_file(ratings_path, ratings={})
     if not validate_ratings(image_list, ratings):
         populate_missing_imgs(image_list, ratings)
     show_score_hist(ratings)
     return image_list, ratings
-
-
 
 
 
