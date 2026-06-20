@@ -114,23 +114,21 @@ def slice_valid_imgs(ratings, score_windows, valid_images=[]):
     for img in ratings.keys():
         if any(lower <= ratings[img] <= upper for (lower, upper) in score_windows):
             valid_images.append(img)
-    for window in score_windows:
-        pass # TODO need to find a way to slice the images based on their ratings (for multiple valid windows)
     return valid_images
 
 def select_batch(valid_images, group_size):
     ''' select a subset of all the valid images to be compared to each other as a batch '''
-    if len(valid_images)<group_size:
-        print('insufficient images')
+    if len(valid_images)<=group_size:
         return valid_images
     return np.random.Generator.choice(valid_images, group_size) 
 
-def make_image_batch(ratings, target_areas, group_size=100):
+def make_image_batch(ratings, target_areas, group_size=100, retrys=15):
     score_windows = [define_score_window(centre, amplitude) for [centre, amplitude] in target_areas]
     valid_images = slice_valid_imgs(ratings, score_windows)
     batch_imgs = select_batch(valid_images, group_size)
-    if batch_imgs <2: 
-        raise Exception('Not enough images to make a comparison')
+    if batch_imgs<group_size and retrys>0: 
+        target_areas = [(centre, (amplitude+1)*1.25) for [centre, amplitude] in target_areas]
+        batch_imgs = make_image_batch(ratings, target_areas, group_size, retrys-1)
     return batch_imgs
 
 
