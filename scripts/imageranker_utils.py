@@ -68,6 +68,17 @@ def populate_missing_imgs(image_list, ratings, alt_ratings, default_score=1000):
     if missing_count>0: print(f'{missing_count=}')
     return ratings
 
+
+def save_updated_ratings(ratings, target_path, fname_ratings='ratings.csv'):
+    ratings_file = os.path.join(target_path, fname_ratings)
+    # TODO this is brutally slow -- I should replace this with a pandas dataframe to csv instead
+    with open(ratings_file, 'w', newline='') as f:
+        for filename, rating in ratings.items():
+            writer = csv.writer(f)
+            writer.writerow(['filename', 'rating'])
+            for filename, rating in ratings.items():
+                writer.writerow([filename, rating])
+
 import pandas as pd
 def read_csv_df(target_path, fname_ratings):
     ''' read in the ratings file as a csv to a pandas dataframe '''            
