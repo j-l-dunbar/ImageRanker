@@ -105,7 +105,6 @@ def init_img_ratings(target_path, fname_ratings):
 
 ### Select a batch of images
 def define_score_window(centre, amplitude):
-    ### TODO how should this be constrained? in the mockup, the centre score is set and a window around it is defined (centre && amplitude, respectively)
     max_score = centre + amplitude
     min_score = centre - amplitude
     return [max_score, min_score]
