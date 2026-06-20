@@ -1,4 +1,5 @@
 import matplotlib.pyplot as plt
+import pandas as pd
 import numpy as np
 import os
 import csv
@@ -67,7 +68,6 @@ def save_updated_ratings(ratings, target_path, fname_ratings='ratings.csv'):
         writer.writerow(['filename', 'rating'])
         writer.writerows(ratings.items())
 
-import pandas as pd
 def read_csv_df(target_path, fname_ratings):
     ''' read in the ratings file as a csv to a pandas dataframe '''            
     fpath_ratings = os.path.join(target_path, fname_ratings)
