@@ -1,8 +1,12 @@
 import matplotlib.pyplot as plt
 import pandas as pd
 import numpy as np
+import time
+import atexit
 import os
 import csv
+from PIL import Image, ImageOps
+from matplotlib.backend_bases import KeyEvent
 
 ### Setup Dataframe
 # Check the folder for valid images
@@ -54,7 +58,7 @@ def populate_missing_imgs(image_list, ratings, alt_ratings, default_score=1000):
     if missing_count>0: print(f'{missing_count=}')
     return ratings, alt_count+missing_count
 
-def save_updated_ratings(ratings, target_path, fname_ratings='ratings.csv'):
+def save_updated_ratings(ratings=ratings, target_path=target_path, fname_ratings='ratings.csv'):
     ratings_file = os.path.join(target_path, fname_ratings)
     with open(ratings_file, 'w', newline='') as f:
         writer = csv.writer(f)
@@ -136,23 +140,125 @@ def make_image_batch(ratings, target_areas, group_size=100, retrys=15):
 checked_hash = [] # hash representing image pairs that have already been checked
 def choose_img_pair(img_batch, checked_hash):
     ''' choose 2 images to be compared, that haven't yet beeen compared '''
-    img1, img2 = ['',''] # TODO random selection funciton
+    img1, img2 = np.random.sample(img_batch, 2)
     return img1, img2
 
 def gen_pair_hash(img1, img2, checked_hash):
     ''' Adds the hash of the two images being compared to the hash table'''
-    hashed_pair = '' # TODO funciton that combines the two image names, such that the pair can be easily ID'd, regardless of order
+    hashed_pair = ''.join([str(a+b) for (a,b) in zip(img1.encode('utf-8'), img2.encode('utf-8'))])
     checked_hash.append(hashed_pair)
     return checked_hash
 
-def score_img_pair(img1, img2, ratings):
-    ''' show the two images, wait for user input, select winner/loser '''
-    # TODO show two images
-    # TODO prompt user for selection
-    winner = '' # the image selected
-    loser = '' # the image not selected 
-    return winner, loser
+def setup_plots(fullscreen=True, vertical=False):
+    fig, axes = plt.subplots(ncols=2, nrows=1, figsize=(20, 10))    
+    if vertical: fig, axes = plt.subplots(ncols=1, nrows=2, figsize=(19, 23))    
+    plt.subplots_adjust(left=0.05, bottom=0.05, right=0.95, top=0.95, wspace=0.05, hspace=0.05)
+    if fullscreen:
+        mng = plt.get_current_fig_manager()
+        mng.full_screen_toggle()
+    return fig, axes
 
-def update_scores(img1, img2, ratings):
-    ''' increase winner's score, decrease loser's score '''
-    pass
+def expected_score(rating1, rating2):
+    return (1 / (1 + 10 ** ((rating2 - rating1) / 400)))
+
+# Function to update the ratings
+def update_scores(winner, loser, ratings, k=32):
+    rating_winner = ratings[winner]
+    rating_loser = ratings[loser]
+    expected_winner = expected_score(rating_winner, rating_loser)
+    expected_loser = expected_score(rating_loser, rating_winner)
+    ratings[winner] = (rating_winner + k * (1 - expected_winner))
+    ratings[loser] = (rating_loser + k * (0 - expected_loser))
+    return ratings
+
+global release_times 
+release_times ={}
+def on_key_press(event: KeyEvent, repeat_threshold=0.001):
+    global keypressed
+    keypressed = event.key
+    current_time = time.time()
+    last_release = release_times.get(keypressed, 0)
+    if (current_time - last_release) < repeat_threshold: 
+        return
+    global real_keypress 
+    real_keypress = True
+
+def on_key_release(event: KeyEvent):
+    key = event.key
+    release_times[key] = time.time()
+
+def update_images(fig, axes, image1, image2, ratings, target_path, i, update_strength, 
+                  text_color='k', fname_ratings='ratings.csv'):
+    # Load the images
+    image1_path = os.path.join(target_path, image1)
+    image2_path = os.path.join(target_path, image2)
+
+    # Display the images
+    ax1, ax2 = axes
+    try:
+        image1_data = Image.open(image1_path)
+        image1_data = ImageOps.exif_transpose(image1_data)
+        ax1.imshow(image1_data)
+    except:
+        print(f'could not display image {image1=}...')
+        i -=1
+        return i
+    try:
+        image2_data = Image.open(image2_path)
+        image2_data = ImageOps.exif_transpose(image2_data)
+        ax2.imshow(image2_data)
+    except:
+        print(f'could not display image {image2=}...')
+        i -=1
+        return i
+    ax1.set_title(f"{image1[:21]}", c=text_color)
+    ax2.set_title(f"{image2[:21]}", c=text_color)
+    fig.canvas.draw()
+    fig.show()
+
+    # Wait for user input
+    global real_keypress 
+    real_keypress = False
+    fig.canvas.mpl_connect('key_press_event', on_key_press)
+    fig.canvas.mpl_connect('key_release_event', on_key_release)
+    fig.waitforbuttonpress()
+
+    if not real_keypress: 
+        raise Exception('Key held for too long.')
+        quit()
+    # score pair
+    if keypressed in ["left", 'j', 'd', '-', '1']: 
+        ratings = update_scores(image1, image2, ratings, k=update_strength)
+    elif keypressed in ["right", 'k', 'f', '=', '2']:
+        ratings = update_scores(image2, image1, ratings, k=update_strength)
+    # delete selected image
+    elif keypressed == ',':
+        print(f'removing {image1=}')
+        ratings = update_scores(image2, image1, ratings, k=update_strength)
+        ratings[image1]=0
+        os.remove(image1_path)
+        return image1
+    elif keypressed == '.':
+        print(f'removing {image2=}')
+        ratings = update_scores(image1, image2, ratings, k=update_strength)
+        ratings[image2]=0
+        os.remove(image2_path)
+        return image2
+    # skip scoring pair
+    elif keypressed in ['up', 'backspace', '`']:
+        print(f"\t{image1, image2}")
+        return None #image1,image2
+    # exit program
+    elif keypressed == 'down' or 'escape':
+        exit()
+    else:
+        print('Unknown Key')
+        exit()
+    save_updated_ratings(ratings, target_path, fname_ratings)
+
+
+def cleanup():
+    if deleted: print(f'{deleted=}')
+    save_updated_ratings()
+    
+atexit.register(cleanup)
