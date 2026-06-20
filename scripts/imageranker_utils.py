@@ -24,13 +24,6 @@ def get_ratings_file(ratings_path, ratings={}):
     print(f'{len(ratings.keys())} entries')
     return ratings
 
-# Check if all the files are present in ratings.csv
-def validate_ratings(image_list, ratings):
-    ''' see if all the images are present in the ratings.csv file '''
-    # TODO check ratings file to see all items in image_list are present
-    all_imgs_present_bool = True
-    return all_imgs_present_bool
-
 def imgs_missing_rating(image_list, ratings):
     ''' all the images that do not have an entry in the ratings file '''
     rated = ratings.keys()
