@@ -60,6 +60,8 @@ def populate_missing_imgs(image_list, ratings, alt_ratings, default_score=1000):
                 ratings[filename] = alt_ratings[filename]
             elif len(alt_ratings[filename])==1:
                 ratings[filename] = [alt_ratings[filename], datetime.date(), 1] 
+            else:
+                raise Exception('alt_ratings file not formatted correctly')
             alt_count += 1
         else: 
             missing_count += 1
