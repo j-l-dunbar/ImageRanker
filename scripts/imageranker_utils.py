@@ -46,12 +46,26 @@ def imgs_missing_rating(image_list, ratings):
     return missing_imgs
 
 ## If not, populate the ratings file with default scores (1000)
-def populate_missing_imgs(image_list, ratings, default_score=1000):
+def populate_missing_imgs(image_list, ratings, alt_ratings, default_score=1000):
     ''' add all files missing files to the ratings.csv file with a default score '''
-    ### TODO I need to make this faster than it is implemented in the mockup
     missing_imgs = imgs_missing_rating(image_list, ratings)
-    for im in missing_imgs: # TODO using a dictionary for this might not be the optimal solution -- I should look at making this a Dataframe object
-        ratings[im] = [default_score, datetime.date(), 1, []] # [rating, date_added, times_checked, checked_against]
+    alt_count = 0
+    missing_count  = 0
+    for filename in missing_imgs:
+        if filename in alt_ratings:
+            if alt_ratings[filename][0]==0:
+                ratings[filename] = [default_score, datetime.date(), 1]
+            elif len(alt_ratings[filename])==4:
+                ratings[filename] = alt_ratings[filename]
+            elif len(alt_ratings[filename])==1:
+                ratings[filename] = [alt_ratings[filename], datetime.date(), 1] 
+            alt_count += 1
+        else: 
+            missing_count += 1
+            print(f'{filename} added')
+            ratings[filename] = [default_score, datetime.date(), 1]
+    if alt_count>0: print(f'{alt_count=}')
+    if missing_count>0: print(f'{missing_count=}')
     return ratings
 
 import pandas as pd
