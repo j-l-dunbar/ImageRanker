@@ -58,20 +58,20 @@ def populate_missing_imgs(image_list, ratings, alt_ratings, default_score=1000):
     if missing_count>0: print(f'{missing_count=}')
     return ratings, alt_count+missing_count
 
-def save_updated_ratings(ratings=ratings, target_path=target_path, fname_ratings='ratings.csv'):
-    ratings_file = os.path.join(target_path, fname_ratings)
-    with open(ratings_file, 'w', newline='') as f:
+def save_updated_ratings(ratings, ratings_path):
+    with open(ratings_path, 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow(['filename', 'rating'])
         writer.writerows(ratings.items())
 
-def read_csv_df(target_path, fname_ratings):
+def read_csv_df(ratings_path):
     ''' read in the ratings file as a csv to a pandas dataframe '''            
-    fpath_ratings = os.path.join(target_path, fname_ratings)
-    if os.path.exists(fpath_ratings):
-        with open(fpath_ratings) as f: 
+    if os.path.exists(ratings_path):
+        with open(ratings_path) as f: 
             df_ratings = pd.read_csv(f)
-    df_ratings = df_ratings[df_ratings.rating !=0]
+            df_ratings = df_ratings[df_ratings.rating !=0]
+    else:       
+        print('No Ratings Defined')
     return df_ratings
 
 # Show historgram of scores
@@ -134,6 +134,9 @@ def make_image_batch(ratings, target_areas, group_size=100, retrys=15):
         target_areas = [(centre, (amplitude+1)*1.25) for [centre, amplitude] in target_areas]
         batch_imgs = make_image_batch(ratings, target_areas, group_size, retrys-1)
     return batch_imgs
+
+
+
 
 
 ### Score Pairs Within Batch Images
