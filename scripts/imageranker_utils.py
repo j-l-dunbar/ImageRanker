@@ -58,11 +58,10 @@ def populate_missing_imgs(image_list, ratings, alt_ratings, default_score=1000):
             ratings[filename] = default_score
     if alt_count>0: print(f'{alt_count=}')
     if missing_count>0: print(f'{missing_count=}')
-    return ratings
+    return ratings, alt_count+missing_count
 
 def save_updated_ratings(ratings, target_path, fname_ratings='ratings.csv'):
     ratings_file = os.path.join(target_path, fname_ratings)
-    # TODO this might be faster than looping over all the items
     with open(ratings_file, 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow(['filename', 'rating'])
@@ -103,8 +102,8 @@ def init_img_ratings(target_path, fname_ratings):
     image_list = check_for_imgs(target_path)
     ratings_path = os.path.join(target_path, fname_ratings)
     ratings = get_ratings_file(ratings_path, ratings={})
-    if not validate_ratings(image_list, ratings):
-        populate_missing_imgs(image_list, ratings)
+    ratings, count = populate_missing_imgs(image_list, ratings)
+    if count>0: save_updated_ratings(ratings, target_path, fname_ratings)
     show_score_hist(ratings)
     return image_list, ratings
 
