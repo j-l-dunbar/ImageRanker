@@ -2,6 +2,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import datetime
 import os
+import csv
 
 ### Setup Dataframe
 # Check the folder for valid images
@@ -68,16 +69,13 @@ def populate_missing_imgs(image_list, ratings, alt_ratings, default_score=1000):
     if missing_count>0: print(f'{missing_count=}')
     return ratings
 
-
 def save_updated_ratings(ratings, target_path, fname_ratings='ratings.csv'):
     ratings_file = os.path.join(target_path, fname_ratings)
-    # TODO this is brutally slow -- I should replace this with a pandas dataframe to csv instead
+    # TODO this might be faster than looping over all the items
     with open(ratings_file, 'w', newline='') as f:
-        for filename, rating in ratings.items():
-            writer = csv.writer(f)
-            writer.writerow(['filename', 'rating'])
-            for filename, rating in ratings.items():
-                writer.writerow([filename, rating])
+        writer = csv.writer(f)
+        writer.writerow(['filename', 'rating'])
+        writer.writerows(ratings.items())
 
 import pandas as pd
 def read_csv_df(target_path, fname_ratings):
