@@ -54,6 +54,15 @@ def populate_missing_imgs(image_list, ratings, default_score=1000):
         ratings[im] = [default_score, datetime.date(), 1, []] # [rating, date_added, times_checked, checked_against]
     return ratings
 
+import pandas as pd
+def read_csv_df(target_path, fname_ratings):
+    ''' read in the ratings file as a csv to a pandas dataframe '''            
+    fpath_ratings = os.path.join(target_path, fname_ratings)
+    if os.path.exists(fpath_ratings):
+        with open(fpath_ratings) as f: 
+            df_ratings = pd.read_csv(f)
+    return df_ratings
+
 # Show historgram of scores
 def show_score_hist(ratings, bins=300):
     ''' show a historgram of all the ratings in the ratings.csv file '''
