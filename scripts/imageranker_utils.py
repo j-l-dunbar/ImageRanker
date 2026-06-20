@@ -14,9 +14,10 @@ def check_for_imgs(target_path, valid_img_types=['.jpeg', '.jpg', '.png', '.webp
     return imgs_in_target
 
 # Check if there's a 'ratings.csv' file
-def check_for_ratings(target_path):
+def check_for_ratings(target_path, fname_ratings='ratings.csv'):
     ''' look for ratings.csv file '''
-    ratings_in_target = True
+    fpath_ratings = os.path.join(target_path, fname_ratings)
+    ratings_in_target =  os.path.exists(fpath_ratings)
     return ratings_in_target
 
 ## If not, make 'ratings.csv'
