@@ -8,7 +8,7 @@ batch_imgs = make_image_batch(ratings, centres_w_amp, group_size=20)
 
 fig, axes = setup_plots()
 checked_hash = []
-check_n_pairs = 5
+pairs_per_round = 5
 pairs_checked = 0
 for _ in range(100):
     img1, img2 = choose_img_pair(batch_imgs)
@@ -17,6 +17,6 @@ for _ in range(100):
         pairs_checked+=1
         checked_hash.append(hashed)
         update_images(fig, axes, img1, img2, ratings, target_path, i=0, update_strength=64)
-    if pairs_checked>=check_n_pairs:
+    if pairs_checked>=pairs_per_round:
         break
 
