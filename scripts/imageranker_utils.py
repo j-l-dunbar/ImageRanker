@@ -11,7 +11,6 @@ from matplotlib.backend_bases import KeyEvent
 ### Setup Dataframe
 def check_for_imgs(target_path, valid_img_types=['.jpeg', '.jpg', '.png', '.webp']):
     ''' find all the valid images in the target path '''
-    ### find all acceptable matching files
     for root, dirs, files in os.walk(target_path):
         imgs_in_target = [name for name in files if os.path.splitext(name)[-1] in valid_img_types]
     return imgs_in_target
@@ -46,15 +45,15 @@ def populate_missing_imgs(image_list, ratings, alt_ratings, default_score=1000):
             pass
         elif filename in alt_ratings['filename'].values:
             print(f'{filename} found in alt_ratings')
-            alt_rating = alt_ratings.loc[alt_ratings['filename'] == filename, 'rating'].iloc[0]
+            alt_rating = alt_ratings.loc[alt_ratings['filename']==filename, 'rating'].iloc[0]
             score = default_score if alt_rating == 0 else alt_rating
-            new_row = pd.DataFrame({'filename': [filename], 'rating': [score]})
+            new_row = pd.DataFrame({'filename':[filename], 'rating':[score]})
             ratings = pd.concat([ratings, new_row], ignore_index=True)
-            alt_count += 1
+            alt_count+=1
         else:
-            missing_count += 1
-            new_row = pd.DataFrame({'filename': [filename], 'rating': [default_score]})
+            new_row = pd.DataFrame({'filename':[filename], 'rating':[default_score]})
             ratings = pd.concat([ratings, new_row], ignore_index=True)
+            missing_count+=1
     if alt_count>0: 
         print(f'{alt_count=}')
     if missing_count>0: 
@@ -82,20 +81,20 @@ def show_score_hist(df_ratings, centres_w_amp, bins=300):
     df_ratings = df_ratings[df_ratings.rating !=0]
     hist_counts, hist_bins = np.histogram(df_ratings.rating, bins=bins)
     fig_score_hist = plt.stairs(hist_counts, hist_bins)
-    for i, [centre_val, amplitude] in enumerate(centres_w_amp):
-        in_range = df_ratings[df_ratings.rating.between(centre_val-amplitude, centre_val+amplitude)].shape[0]
+    for i, [centre, ampli] in enumerate(centres_w_amp):
+        in_range = df_ratings[df_ratings.rating.between(centre-ampli, centre+ampli)].shape[0]
         print(f'{in_range} in span_{i}')
         if i==0: 
-            plt.text(x=centre_val, y=0, s=in_range, size=10,
+            plt.text(x=centre, y=0, s=in_range, size=10,
                     horizontalalignment='center', 
                     verticalalignment='bottom')
         else: 
-            plt.text(x=centre_val, y=0, s=f'span_{i}', size=10,
+            plt.text(x=centre, y=0, s=f'span_{i}', size=10,
                     horizontalalignment='center', 
                     verticalalignment='bottom')
-        plt.axvline(x=centre_val, c='r', alpha=0.2)
-        plt.axvline(x=centre_val+amplitude, c='g', alpha=0.2)
-        plt.axvline(x=centre_val-amplitude, c='g', alpha=0.2)     
+        plt.axvline(x=centre, c='r', alpha=0.2)
+        plt.axvline(x=centre+ampli, c='g', alpha=0.2)
+        plt.axvline(x=centre-ampli, c='g', alpha=0.2)     
     plt.show()
     return fig_score_hist
 
@@ -113,7 +112,6 @@ def init_img_ratings(target_path, centres_w_amp, fname_ratings='ratings.csv', fn
 
 
 
-
 ### Select a batch of images
 def define_score_window(centre, amplitude):
     max_score = centre + amplitude
@@ -122,7 +120,7 @@ def define_score_window(centre, amplitude):
 
 def slice_valid_imgs(ratings, score_windows):
     ''' find all images that are within the valid score window '''
-    mask = pd.Series(ratings.filename=='')
+    mask = pd.Series(ratings.filename=='') # TODO this should be something like np.oneslike...
     print(f'{mask.shape=}')
     for (lo, hi) in score_windows:
         mask |= ratings.rating.between(lo, hi) # or/equals -- included if true in either case
@@ -136,7 +134,7 @@ def select_batch(valid_images, group_size):
     # chose_these = np.random.choice(len(valid_images), group_size) 
     # return [valid_images[i] for i in chose_these]
 
-def make_image_batch(ratings, target_areas, group_size=100, retrys=2):
+def make_image_batch(ratings, target_areas, group_size=100, retrys=15):
     score_windows = [define_score_window(centre, amplitude) for [centre, amplitude] in target_areas]
     valid_images = slice_valid_imgs(ratings, score_windows)
     batch_imgs = select_batch(valid_images, group_size)
@@ -191,7 +189,7 @@ def update_scores(winner, loser, ratings, k=32):
 global release_times 
 release_times ={}
 def on_key_press(event: KeyEvent, repeat_threshold=0.05):
-    global keypressed
+    global keypressed # TODO this needs to be reworked -- this time delay is too inconsistent and gives too many false positives
     keypressed = event.key
     current_time = time.time()
     last_release = release_times.get(keypressed, 0)
@@ -201,7 +199,7 @@ def on_key_press(event: KeyEvent, repeat_threshold=0.05):
     real_keypress = True
 
 def on_key_release(event: KeyEvent):
-    key = event.key
+    key = event.key # TODO this doesn't work unfortunately -- if you hold a key, the OS spams press & release
     release_times[key] = time.time()
 
 @lru_cache(maxsize=64)
@@ -210,7 +208,7 @@ def load_image(im_path):
     return ImageOps.exif_transpose(img)
 
 def update_images(fig, axes, image1, image2, ratings, target_path, i, update_strength, 
-                  text_color='k', face_color='k', fname_ratings='ratings.csv'):
+                  text_color='k', face_color='k'): # TODO i needs to be reworked -- the whole flow of this function is hacky
     ax1, ax2 = axes
     image1_path = os.path.join(target_path, image1)
     image2_path = os.path.join(target_path, image2)
