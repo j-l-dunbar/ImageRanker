@@ -75,12 +75,12 @@ def read_csv_df(ratings_path):
     return df_ratings
 
 # Show historgram of scores
-def show_score_hist(ratings_array, centres_w_amp, bins=300):
+def show_score_hist(df_ratings, centres_w_amp, bins=300):
     ''' show a historgram of all the ratings in the ratings.csv file '''
-    hist_counts, hist_bins = np.histogram(ratings_array, bins=bins)
+    hist_counts, hist_bins = np.histogram(df_ratings.rating, bins=bins)
     fig_score_hist = plt.stairs(hist_counts, hist_bins)
     for i, [centre_val, amplitude] in enumerate(centres_w_amp):
-        in_range = ratings_array[ratings_array.rating.between(centre_val-amplitude, centre_val+amplitude)].shape[0]
+        in_range = df_ratings[df_ratings.rating.between(centre_val-amplitude, centre_val+amplitude)].shape[0]
         print(f'{in_range} in span_{i}')
         if i==0: 
             plt.text(x=centre_val, y=0, s=in_range, size=10,
@@ -93,15 +93,24 @@ def show_score_hist(ratings_array, centres_w_amp, bins=300):
         plt.axvline(x=centre_val, c='r', alpha=0.2)
         plt.axvline(x=centre_val+amplitude, c='g', alpha=0.2)
         plt.axvline(x=centre_val-amplitude, c='g', alpha=0.2)     
+    plt.show()
     return fig_score_hist
 
-def init_img_ratings(target_path, fname_ratings):
+def init_img_ratings(target_path, centres_w_amp, fname_ratings='ratings.csv', fname_alt_ratings='ratings - Copy.csv'):
     image_list = check_for_imgs(target_path)
     ratings_path = os.path.join(target_path, fname_ratings)
+    alt_ratings_path = os.path.join(target_path,fname_alt_ratings)
+    print(f'alt_ratings_path')
     ratings = get_ratings_file(ratings_path, ratings={})
-    ratings, count = populate_missing_imgs(image_list, ratings)
-    if count>0: save_updated_ratings(ratings, target_path, fname_ratings)
-    show_score_hist(ratings)
+    alt_ratings = get_ratings_file(alt_ratings_path, ratings={})
+    print(f'alt_ratings')
+    ratings, count = populate_missing_imgs(image_list, ratings, alt_ratings)
+    print('ratings, count')
+    if count>0: 
+        save_updated_ratings(ratings, target_path, fname_ratings)
+        print(f'ratings.csv saved')
+    df_ratings = read_csv_df(ratings_path)
+    show_score_hist(df_ratings, centres_w_amp)
     return image_list, ratings
 
 
@@ -130,7 +139,7 @@ def make_image_batch(ratings, target_areas, group_size=100, retrys=15):
     score_windows = [define_score_window(centre, amplitude) for [centre, amplitude] in target_areas]
     valid_images = slice_valid_imgs(ratings, score_windows)
     batch_imgs = select_batch(valid_images, group_size)
-    if batch_imgs<group_size and retrys>0: 
+    if len(batch_imgs)<group_size and retrys>0: 
         target_areas = [(centre, (amplitude+1)*1.25) for [centre, amplitude] in target_areas]
         batch_imgs = make_image_batch(ratings, target_areas, group_size, retrys-1)
     return batch_imgs
@@ -260,8 +269,8 @@ def update_images(fig, axes, image1, image2, ratings, target_path, i, update_str
     save_updated_ratings(ratings, target_path, fname_ratings)
 
 
-def cleanup():
-    if deleted: print(f'{deleted=}')
-    save_updated_ratings()
+# def cleanup():
+#     # if deleted: print(f'{deleted=}')
+#     save_updated_ratings()
     
-atexit.register(cleanup)
+# atexit.register(cleanup)
