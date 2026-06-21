@@ -6,3 +6,4 @@ click_raw_ranker.py
 .venv/bin/python3
 .venv/bin/python3.12
 scripts/__pycache__/imageranker_utils.cpython-312.pyc
+scripts/__pycache__/*

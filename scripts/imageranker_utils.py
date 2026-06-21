@@ -120,7 +120,7 @@ def init_img_ratings(target_path, centres_w_amp, fname_ratings='ratings.csv', fn
 def define_score_window(centre, amplitude):
     max_score = centre + amplitude
     min_score = centre - amplitude
-    return [max_score, min_score]
+    return [min_score, max_score]
 
 def slice_valid_imgs(ratings, score_windows, valid_images=[]):
     ''' find all images that are within the valid score window '''
@@ -133,7 +133,8 @@ def select_batch(valid_images, group_size):
     ''' select a subset of all the valid images to be compared to each other as a batch '''
     if len(valid_images)<=group_size:
         return valid_images
-    return np.random.Generator.choice(valid_images, group_size) 
+    chose_these = np.random.choice(len(valid_images), group_size) 
+    return [valid_images[i] for i in chose_these]
 
 def make_image_batch(ratings, target_areas, group_size=100, retrys=15):
     score_windows = [define_score_window(centre, amplitude) for [centre, amplitude] in target_areas]
