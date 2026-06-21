@@ -5,6 +5,7 @@ import time
 import atexit
 import os
 import csv
+from functools import lru_cache
 from PIL import Image, ImageOps
 from matplotlib.backend_bases import KeyEvent
 
@@ -158,7 +159,7 @@ def choose_img_pair(img_batch):
 
 def gen_pair_hash(img1, img2):
     ''' Adds the hash of the two images being compared to the hash table'''
-    hashed_pair = ''.join([str(a+b) for (a,b) in zip(img1.encode('utf-8'), img2.encode('utf-8'))])
+    hashed_pair = frozenset((img1, img2))
     return hashed_pair
 
 def setup_plots(fullscreen=True, vertical=False, face_color='k'):
@@ -201,6 +202,11 @@ def on_key_release(event: KeyEvent):
     key = event.key
     release_times[key] = time.time()
 
+@lru_cache(maxsize=64)
+def load_image(im_path):
+    img = Image.open(im_path)
+    return ImageOps.exif_transpose(img)
+
 def update_images(fig, axes, image1, image2, ratings, target_path, i, update_strength, 
                   text_color='k', face_color='k', fname_ratings='ratings.csv'):
     # Load the images
@@ -211,16 +217,14 @@ def update_images(fig, axes, image1, image2, ratings, target_path, i, update_str
     ax1, ax2 = axes
     fig.patch.set_facecolor(face_color) 
     try:
-        image1_data = Image.open(image1_path)
-        image1_data = ImageOps.exif_transpose(image1_data)
+        image1_data = load_image(image1_path)
         ax1.imshow(image1_data)
     except:
         print(f'could not display image {image1=}...')
         i -=1
         return i
     try:
-        image2_data = Image.open(image2_path)
-        image2_data = ImageOps.exif_transpose(image2_data)
+        image2_data = load_image(image2_path)
         ax2.imshow(image2_data)
     except:
         print(f'could not display image {image2=}...')
@@ -291,16 +295,16 @@ if __name__=='__main__':
     # score_windows = [define_score_window(*score_window) for score_window in centres_w_amp]
     batch_imgs = make_image_batch(ratings, centres_w_amp, group_size=20)
 
-    fig, axes = setup_plots()
-    checked_hash = []
+    fig, axes = setup_plots(fullscreen=False)
+    checked_hash = set()
     check_n_pairs = 5
     pairs_checked = 0
     for _ in range(100):
         img1, img2 = choose_img_pair(batch_imgs)
         hashed = gen_pair_hash(img1, img2)
-        if not hashed in checked_hash: 
+        if hashed not in checked_hash: 
             pairs_checked+=1
-            checked_hash.append(hashed)
+            checked_hash.add(hashed)
             update_images(fig, axes, img1, img2, ratings, target_path, i=0, update_strength=64)
         if pairs_checked>=check_n_pairs:
             break
