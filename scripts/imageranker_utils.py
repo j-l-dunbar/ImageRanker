@@ -19,41 +19,42 @@ def check_for_imgs(target_path, valid_img_types=['.jpeg', '.jpg', '.png', '.webp
 
 def get_ratings_file(ratings_path, ratings={}):
     if os.path.exists(ratings_path):
-        with open(ratings_path, 'r') as f:
-            reader = csv.reader(f)
-            next(reader)  # Skip header
-            for row in reader:
-                filename, rating = row
-                ratings[filename] = float(rating)
-    print(f'{len(ratings.keys())} entries')
+    #     with open(ratings_path, 'r') as f:
+    #         reader = csv.reader(f)
+    #         next(reader)  # Skip header
+    #         for row in reader:
+    #             filename, rating = row
+    #             ratings[filename] = float(rating)
+    # print(f'{len(ratings.keys())} entries')
+        ratings = read_csv_df(ratings_path)
     return ratings
 
-def imgs_missing_rating(image_list, ratings):
-    ''' all the images that do not have an entry in the ratings file '''
-    rated = ratings.keys()
-    missing_imgs = []
-    for im in image_list: 
-        if im not in rated:
-            missing_imgs.append(im)
-    return missing_imgs
+# def imgs_missing_rating(image_list, ratings):
+#     ''' all the images that do not have an entry in the ratings file '''
+#     rated = ratings.filename
+#     missing_imgs = []
+#     for im in image_list: 
+#         if im not in rated:
+#             missing_imgs.append(im)
+#     return missing_imgs
 
 def populate_missing_imgs(image_list, ratings, alt_ratings, default_score=1000):
     ''' add all files missing files to the ratings.csv file with a default score '''
     alt_count = 0
     missing_count  = 0
     for filename in image_list:
-        if filename in ratings:
+        if filename in ratings.filename:
             pass
         elif filename in alt_ratings:
-            if alt_ratings[filename]==0:
-                ratings[filename] = default_score # TODO include date_added and times_checked to the dataframe 
+            if alt_ratings.filename==0:
+                ratings.filename = default_score # TODO include date_added and times_checked to the dataframe 
             else: 
-                ratings[filename] = alt_ratings[filename]
+                ratings.filename = alt_ratings.filename
             alt_count += 1
         else: 
             missing_count += 1
             print(f'{filename} added')
-            ratings[filename] = default_score
+            ratings.filename = default_score
     if alt_count>0: 
         print(f'{alt_count=}')
     if missing_count>0: 
@@ -61,12 +62,13 @@ def populate_missing_imgs(image_list, ratings, alt_ratings, default_score=1000):
     return ratings, alt_count+missing_count
 
 def save_updated_ratings(ratings, ratings_path):
-    with open(ratings_path, 'w', newline='') as f:
-        writer = csv.writer(f)
-        writer.writerow(['filename', 'rating'])
-        writer.writerows(ratings.items())
+    # with open(ratings_path, 'w', newline='') as f:
+    #     writer = csv.writer(f)
+    #     writer.writerow(['filename', 'rating'])
+    #     writer.writerows(ratings.items())
+    ratings.to_csv(ratings_path, header=['filename', 'rating'], index=False)
 
-def read_csv_df(ratings_path):
+def read_csv_df(ratings_path, df_ratings=pd.DataFrame()):
     ''' read in the ratings file as a csv to a pandas dataframe '''            
     if os.path.exists(ratings_path):
         with open(ratings_path) as f: 
@@ -101,12 +103,12 @@ def init_img_ratings(target_path, centres_w_amp, fname_ratings='ratings.csv', fn
     image_list = check_for_imgs(target_path)
     ratings_path = os.path.join(target_path, fname_ratings)
     alt_ratings_path = os.path.join(target_path,fname_alt_ratings)
-    ratings = get_ratings_file(ratings_path, ratings={})
-    alt_ratings = get_ratings_file(alt_ratings_path, ratings={})
+    ratings = get_ratings_file(ratings_path, ratings=pd.DataFrame(header=['filename', 'ratings']))
+    alt_ratings = get_ratings_file(alt_ratings_path, ratings=pd.DataFrame(header=['filename', 'ratings']))
     ratings, count = populate_missing_imgs(image_list, ratings, alt_ratings)
     save_updated_ratings(ratings, ratings_path)
-    df_ratings = read_csv_df(ratings_path)
-    show_score_hist(df_ratings, centres_w_amp)
+    # df_ratings = read_csv_df(ratings_path)
+    show_score_hist(ratings, centres_w_amp)
     return image_list, ratings
 
 
@@ -120,17 +122,23 @@ def define_score_window(centre, amplitude):
 
 def slice_valid_imgs(ratings, score_windows, valid_images=[]):
     ''' find all images that are within the valid score window '''
-    for img in ratings.keys():
-        if any(lower <= ratings[img] <= upper for (lower, upper) in score_windows):
-            valid_images.append(img)
+    # for img in ratings.keys():
+    #     if any(lower <= ratings[img] <= upper for (lower, upper) in score_windows):
+    #         valid_images.append(img)
+    valid_images = ratings.copy()
+    for window in score_windows:
+        print(valid_images.shape)
+        valid_images = valid_images.ratings.between(*window)
+    print(f'{valid_images.shape=}')
     return valid_images
 
 def select_batch(valid_images, group_size):
     ''' select a subset of all the valid images to be compared to each other as a batch '''
-    if len(valid_images)<=group_size:
+    if valid_images.size[0]<=group_size:
         return valid_images
-    chose_these = np.random.choice(len(valid_images), group_size) 
-    return [valid_images[i] for i in chose_these]
+    return pd.DataFrame.sample(n=group_size)
+    # chose_these = np.random.choice(len(valid_images), group_size) 
+    # return [valid_images[i] for i in chose_these]
 
 def make_image_batch(ratings, target_areas, group_size=100, retrys=15):
     score_windows = [define_score_window(centre, amplitude) for [centre, amplitude] in target_areas]
@@ -148,7 +156,8 @@ def make_image_batch(ratings, target_areas, group_size=100, retrys=15):
 ### Score Pairs Within Batch Images
 def choose_img_pair(img_batch):
     ''' choose 2 images to be compared, that haven't yet beeen compared '''
-    img1, img2 = np.random.permutation(img_batch)[:2]
+    # img1, img2 = np.random.permutation(img_batch)[:2]
+    img1, img2 = img_batch.sample(n=2)
     return img1, img2
 
 def gen_pair_hash(img1, img2):
@@ -172,12 +181,12 @@ def expected_score(rating1, rating2):
 
 def update_scores(winner, loser, ratings, k=32):
     ''' core function to update the ratings after each comparisson '''
-    rating_winner = ratings[winner]
-    rating_loser = ratings[loser]
+    rating_winner = ratings.loc(ratings.filename==winner).rating
+    rating_loser = ratings.loc(ratings.filename==loser).rating
     expected_winner = expected_score(rating_winner, rating_loser)
     expected_loser = expected_score(rating_loser, rating_winner)
-    ratings[winner] = (rating_winner + k * (1 - expected_winner))
-    ratings[loser] = (rating_loser + k * (0 - expected_loser))
+    ratings.loc(ratings.filename==winner).rating = (rating_winner + k * (1 - expected_winner))
+    ratings.loc(ratings.filename==loser).rating = (rating_loser + k * (0 - expected_loser))
     return ratings
 
 global release_times 
@@ -244,24 +253,21 @@ def update_images(fig, axes, image1, image2, ratings, target_path, i, update_str
     elif keypressed == ',':
         print(f'removing {image1=}')
         ratings = update_scores(image2, image1, ratings, k=update_strength)
-        ratings[image1]=0
+        ratings.loc(ratings.filename==image1) =0
         os.remove(image1_path)
         return image1
     elif keypressed == '.':
         print(f'removing {image2=}')
         ratings = update_scores(image1, image2, ratings, k=update_strength)
-        ratings[image2]=0
+        ratings.loc(ratings.filename==image2) =0
         os.remove(image2_path)
         return image2
     # skip scoring pair
     elif keypressed in ['up', 'backspace', '`']:
         print(f"\t{image1, image2}")
-        return None #image1,image2
+        return None 
     # exit program
-    elif keypressed == 'down' or 'escape':
-        exit()
     else:
-        print('Unknown Key')
         exit()
     return None
 
