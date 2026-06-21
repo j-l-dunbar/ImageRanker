@@ -102,7 +102,6 @@ def show_score_hist(df_ratings, centres_w_amp, bins=300):
 
 def init_img_ratings(target_path, centres_w_amp, fname_ratings='ratings.csv', fname_alt_ratings='ratings - Copy.csv'):
     image_list = check_for_imgs(target_path)
-    print(f"{len(image_list)=}")
     ratings_path = os.path.join(target_path, fname_ratings)
     alt_ratings_path = os.path.join(target_path,fname_alt_ratings)
     ratings = get_ratings_file(ratings_path, ratings={})
@@ -151,26 +150,25 @@ def make_image_batch(ratings, target_areas, group_size=100, retrys=15):
 
 ### Score Pairs Within Batch Images
 checked_hash = [] # hash representing image pairs that have already been checked
-def choose_img_pair(img_batch, checked_hash):
+def choose_img_pair(img_batch):
     ''' choose 2 images to be compared, that haven't yet beeen compared '''
     img1, img2 = np.random.permutation(img_batch)[:2]
     return img1, img2
 
-def gen_pair_hash(img1, img2, checked_hash):
+def gen_pair_hash(img1, img2):
     ''' Adds the hash of the two images being compared to the hash table'''
     hashed_pair = ''.join([str(a+b) for (a,b) in zip(img1.encode('utf-8'), img2.encode('utf-8'))])
-    checked_hash.append(hashed_pair)
-    return checked_hash
+    return hashed_pair
 
 def setup_plots(fullscreen=True, vertical=False, face_color='k'):
     fig, axes = plt.subplots(ncols=2, nrows=1, figsize=(20, 10))    
     if vertical: fig, axes = plt.subplots(ncols=1, nrows=2, figsize=(19, 23))    
+    fig.patch.set_facecolor(face_color) 
     plt.subplots_adjust(left=0.05, bottom=0.05, right=0.95, top=0.95, wspace=0.05, hspace=0.05)
     if fullscreen:
         mng = plt.get_current_fig_manager()
         mng.full_screen_toggle()
     plt.rcParams['image.cmap'] = 'gray'
-    fig.patch.set_facecolor(face_color) 
     return fig, axes
 
 def expected_score(rating1, rating2):
@@ -206,9 +204,7 @@ def update_images(fig, axes, image1, image2, ratings, target_path, i, update_str
                   text_color='k', face_color='k', fname_ratings='ratings.csv'):
     # Load the images
     image1_path = os.path.join(target_path, image1)
-    print(image1_path)
     image2_path = os.path.join(target_path, image2)
-    print(image2_path)
 
     # Display the images
     ax1, ax2 = axes
@@ -272,7 +268,6 @@ def update_images(fig, axes, image1, image2, ratings, target_path, i, update_str
     else:
         print('Unknown Key')
         exit()
-    print('Saving ratings to csv')
     save_ratings_path = os.path.join(target_path, fname_ratings)
     save_updated_ratings(ratings, save_ratings_path)
 
