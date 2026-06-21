@@ -240,7 +240,7 @@ def update_images(fig, axes, image1, image2, ratings, target_path, i, update_str
     real_keypress = False
     fig.waitforbuttonpress()
 
-    if not real_keypress: 
+    if not real_keypress: # TODO this is broken -- need to figure out a way to tell the difference between a stuck key and a single press
         raise Exception('Key held for too long.')
     # score pair
     if keypressed in ["left", 'j', 'd', '-', '1']: 
