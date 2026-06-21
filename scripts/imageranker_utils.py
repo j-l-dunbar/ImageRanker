@@ -56,13 +56,14 @@ def populate_missing_imgs(image_list, ratings, alt_ratings, default_score=1000):
             missing_count += 1
             print(f'{filename} added')
             ratings[filename] = default_score
-    if True:#alt_count>0: 
+    if alt_count>0: 
         print(f'{alt_count=}')
-    if True:#missing_count>0: 
+    if missing_count>0: 
         print(f'{missing_count=}')
     return ratings, alt_count+missing_count
 
 def save_updated_ratings(ratings, ratings_path):
+    print('saving ratings file')
     with open(ratings_path, 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow(['filename', 'rating'])
@@ -268,12 +269,39 @@ def update_images(fig, axes, image1, image2, ratings, target_path, i, update_str
     else:
         print('Unknown Key')
         exit()
-    save_ratings_path = os.path.join(target_path, fname_ratings)
-    save_updated_ratings(ratings, save_ratings_path)
+    return None
+    # save_ratings_path = os.path.join(target_path, fname_ratings)
+    # save_updated_ratings(ratings, save_ratings_path)
 
 
 # def cleanup():
 #     # if deleted: print(f'{deleted=}')
 #     save_updated_ratings()
-    
+#     save_updated_ratings(ratings, ratings_path)
 # atexit.register(cleanup)
+
+if __name__=='__main__':
+    deleted = []
+    target_path = './test_images'
+    fname_ratings = 'ratings.csv'
+    centres_w_amp = [[1000,16], [1100, 32]]
+    image_list, ratings = init_img_ratings(target_path, centres_w_amp, fname_ratings)
+    ratings_path = os.path.join(target_path, fname_ratings)
+    atexit.register(save_updated_ratings, ratings, ratings_path)
+    # score_windows = [define_score_window(*score_window) for score_window in centres_w_amp]
+    batch_imgs = make_image_batch(ratings, centres_w_amp, group_size=20)
+
+    fig, axes = setup_plots()
+    checked_hash = []
+    check_n_pairs = 5
+    pairs_checked = 0
+    for _ in range(100):
+        img1, img2 = choose_img_pair(batch_imgs)
+        hashed = gen_pair_hash(img1, img2)
+        if not hashed in checked_hash: 
+            pairs_checked+=1
+            checked_hash.append(hashed)
+            update_images(fig, axes, img1, img2, ratings, target_path, i=0, update_strength=64)
+        if pairs_checked>=check_n_pairs:
+            break
+
