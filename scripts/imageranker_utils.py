@@ -10,7 +10,6 @@ from PIL import Image, ImageOps
 from matplotlib.backend_bases import KeyEvent
 
 ### Setup Dataframe
-# Check the folder for valid images
 def check_for_imgs(target_path, valid_img_types=['.jpeg', '.jpg', '.png', '.webp']):
     ''' find all the valid images in the target path '''
     ### find all acceptable matching files
@@ -22,7 +21,7 @@ def get_ratings_file(ratings_path, ratings={}):
     if os.path.exists(ratings_path):
         with open(ratings_path, 'r') as f:
             reader = csv.reader(f)
-            next(reader)  # Skip the header row
+            next(reader)  # Skip header
             for row in reader:
                 filename, rating = row
                 ratings[filename] = float(rating)
@@ -38,10 +37,8 @@ def imgs_missing_rating(image_list, ratings):
             missing_imgs.append(im)
     return missing_imgs
 
-## If not, populate the ratings file with default scores (1000)
 def populate_missing_imgs(image_list, ratings, alt_ratings, default_score=1000):
     ''' add all files missing files to the ratings.csv file with a default score '''
-    # missing_imgs = imgs_missing_rating(image_list, ratings)
     alt_count = 0
     missing_count  = 0
     for filename in image_list:
@@ -79,7 +76,6 @@ def read_csv_df(ratings_path):
         print('No Ratings Defined')
     return df_ratings
 
-# Show historgram of scores
 def show_score_hist(df_ratings, centres_w_amp, bins=300):
     ''' show a historgram of all the ratings in the ratings.csv file '''
     hist_counts, hist_bins = np.histogram(df_ratings.rating, bins=bins)
@@ -150,7 +146,6 @@ def make_image_batch(ratings, target_areas, group_size=100, retrys=15):
 
 
 ### Score Pairs Within Batch Images
-checked_hash = [] # hash representing image pairs that have already been checked
 def choose_img_pair(img_batch):
     ''' choose 2 images to be compared, that haven't yet beeen compared '''
     img1, img2 = np.random.permutation(img_batch)[:2]
@@ -175,8 +170,8 @@ def setup_plots(fullscreen=True, vertical=False, face_color='k'):
 def expected_score(rating1, rating2):
     return (1 / (1 + 10 ** ((rating2 - rating1) / 400)))
 
-# Function to update the ratings
 def update_scores(winner, loser, ratings, k=32):
+    ''' core function to update the ratings after each comparisson '''
     rating_winner = ratings[winner]
     rating_loser = ratings[loser]
     expected_winner = expected_score(rating_winner, rating_loser)
@@ -208,12 +203,9 @@ def load_image(im_path):
 
 def update_images(fig, axes, image1, image2, ratings, target_path, i, update_strength, 
                   text_color='k', face_color='k', fname_ratings='ratings.csv'):
-    # Load the images
+    ax1, ax2 = axes
     image1_path = os.path.join(target_path, image1)
     image2_path = os.path.join(target_path, image2)
-
-    # Display the images
-    ax1, ax2 = axes
     fig.patch.set_facecolor(face_color) 
     try:
         image1_data = load_image(image1_path)
@@ -274,6 +266,7 @@ def update_images(fig, axes, image1, image2, ratings, target_path, i, update_str
     return None
 
 if __name__=='__main__':
+    checked_hash = [] # hash representing image pairs that have already been checked
     deleted = []
     target_path = './test_images'
     fname_ratings = 'ratings.csv'
