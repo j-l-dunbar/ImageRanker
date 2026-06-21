@@ -64,7 +64,6 @@ def populate_missing_imgs(image_list, ratings, alt_ratings, default_score=1000):
     return ratings, alt_count+missing_count
 
 def save_updated_ratings(ratings, ratings_path):
-    print('saving ratings file')
     with open(ratings_path, 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow(['filename', 'rating'])
@@ -188,7 +187,7 @@ def update_scores(winner, loser, ratings, k=32):
 
 global release_times 
 release_times ={}
-def on_key_press(event: KeyEvent, repeat_threshold=0.001):
+def on_key_press(event: KeyEvent, repeat_threshold=0.05):
     global keypressed
     keypressed = event.key
     current_time = time.time()
@@ -244,7 +243,6 @@ def update_images(fig, axes, image1, image2, ratings, target_path, i, update_str
 
     if not real_keypress: 
         raise Exception('Key held for too long.')
-        quit()
     # score pair
     if keypressed in ["left", 'j', 'd', '-', '1']: 
         ratings = update_scores(image1, image2, ratings, k=update_strength)
@@ -284,19 +282,22 @@ if __name__=='__main__':
     ratings_path = os.path.join(target_path, fname_ratings)
     atexit.register(save_updated_ratings, ratings, ratings_path)
     # score_windows = [define_score_window(*score_window) for score_window in centres_w_amp]
-    batch_imgs = make_image_batch(ratings, centres_w_amp, group_size=20)
+    rounds=5
+    pairs_per_round = 5
+    for round in range(1,rounds+1):    
+        batch_imgs = make_image_batch(ratings, centres_w_amp, group_size=20)
 
-    fig, axes = setup_plots(fullscreen=False)
-    checked_hash = set()
-    check_n_pairs = 5
-    pairs_checked = 0
-    for _ in range(100):
-        img1, img2 = choose_img_pair(batch_imgs)
-        hashed = gen_pair_hash(img1, img2)
-        if hashed not in checked_hash: 
-            pairs_checked+=1
-            checked_hash.add(hashed)
-            update_images(fig, axes, img1, img2, ratings, target_path, i=0, update_strength=64)
-        if pairs_checked>=check_n_pairs:
-            break
+        fig, axes = setup_plots(fullscreen=False)
+        checked_hash = set()
+        pairs_checked = 0
+        for _ in range(100):
+            img1, img2 = choose_img_pair(batch_imgs)
+            hashed = gen_pair_hash(img1, img2)
+            if hashed not in checked_hash: 
+                pairs_checked+=1
+                checked_hash.add(hashed)
+                update_images(fig, axes, img1, img2, ratings, target_path, i=0, update_strength=64)
+            if pairs_checked>=pairs_per_round:
+                break
+        print(f'Finished Round {round}')
 
