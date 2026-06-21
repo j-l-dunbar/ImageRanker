@@ -17,24 +17,8 @@ def check_for_imgs(target_path, valid_img_types=['.jpeg', '.jpg', '.png', '.webp
 
 def get_ratings_file(ratings_path, ratings={}):
     if os.path.exists(ratings_path):
-    #     with open(ratings_path, 'r') as f:
-    #         reader = csv.reader(f)
-    #         next(reader)  # Skip header
-    #         for row in reader:
-    #             filename, rating = row
-    #             ratings[filename] = float(rating)
-    # print(f'{len(ratings.keys())} entries')
         ratings = read_csv_df(ratings_path)
     return ratings
-
-# def imgs_missing_rating(image_list, ratings):
-#     ''' all the images that do not have an entry in the ratings file '''
-#     rated = ratings.filename
-#     missing_imgs = []
-#     for im in image_list: 
-#         if im not in rated:
-#             missing_imgs.append(im)
-#     return missing_imgs
 
 def populate_missing_imgs(image_list, ratings, alt_ratings, default_score=1000):
     ''' add all files missing files to the ratings.csv file with a default score '''
@@ -61,10 +45,6 @@ def populate_missing_imgs(image_list, ratings, alt_ratings, default_score=1000):
     return ratings, alt_count+missing_count
 
 def save_updated_ratings(ratings, ratings_path):
-    # with open(ratings_path, 'w', newline='') as f:
-    #     writer = csv.writer(f)
-    #     writer.writerow(['filename', 'rating'])
-    #     writer.writerows(ratings.items())
     ratings.to_csv(ratings_path, columns=['filename', 'rating'], index=False)
 
 def read_csv_df(ratings_path, df_ratings=pd.DataFrame()):
@@ -106,7 +86,6 @@ def init_img_ratings(target_path, centres_w_amp, fname_ratings='ratings.csv', fn
     alt_ratings = get_ratings_file(alt_ratings_path, ratings=pd.DataFrame(columns=['filename', 'rating']))
     ratings, count = populate_missing_imgs(image_list, ratings, alt_ratings)
     save_updated_ratings(ratings, ratings_path)
-    # df_ratings = read_csv_df(ratings_path)
     show_score_hist(ratings, centres_w_amp)
     return image_list, ratings
 
@@ -131,8 +110,6 @@ def select_batch(valid_images, group_size):
     if valid_images.shape[0]<=group_size:
         return valid_images
     return valid_images.sample(n=group_size)
-    # chose_these = np.random.choice(len(valid_images), group_size) 
-    # return [valid_images[i] for i in chose_these]
 
 def make_image_batch(ratings, target_areas, group_size=100, retrys=15):
     score_windows = [define_score_window(centre, amplitude) for [centre, amplitude] in target_areas]
@@ -151,7 +128,6 @@ def make_image_batch(ratings, target_areas, group_size=100, retrys=15):
 ### Score Pairs Within Batch Images
 def choose_img_pair(batch_imgs):
     ''' choose 2 images to be compared, that haven't yet beeen compared '''
-    # img1, img2 = np.random.permutation(img_batch)[:2]
     img1, img2 = batch_imgs.filename.sample(n=2)
     return img1, img2
 
@@ -278,7 +254,6 @@ if __name__=='__main__':
     ratings_path = os.path.join(target_path, fname_ratings)
     print(f'{ratings.shape=}')
     atexit.register(save_updated_ratings, ratings, ratings_path)
-    # score_windows = [define_score_window(*score_window) for score_window in centres_w_amp]
     rounds=5
     pairs_per_round = 55
     for round in range(1,rounds+1):    
