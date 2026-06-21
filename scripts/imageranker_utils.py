@@ -14,7 +14,7 @@ def check_for_imgs(target_path, valid_img_types=['.jpeg', '.jpg', '.png', '.webp
     ''' find all the valid images in the target path '''
     ### find all acceptable matching files
     for root, dirs, files in os.walk(target_path):
-        imgs_in_target = [name for name in files if os.path.basename(name) in valid_img_types]
+        imgs_in_target = [name for name in files if os.path.splitext(name)[-1] in valid_img_types]
     return imgs_in_target
 
 def get_ratings_file(ratings_path, ratings={}):
@@ -40,12 +40,14 @@ def imgs_missing_rating(image_list, ratings):
 ## If not, populate the ratings file with default scores (1000)
 def populate_missing_imgs(image_list, ratings, alt_ratings, default_score=1000):
     ''' add all files missing files to the ratings.csv file with a default score '''
-    missing_imgs = imgs_missing_rating(image_list, ratings)
+    # missing_imgs = imgs_missing_rating(image_list, ratings)
     alt_count = 0
     missing_count  = 0
-    for filename in missing_imgs:
-        if filename in alt_ratings:
-            if alt_ratings[filename][0]==0:
+    for filename in image_list:
+        if filename in ratings:
+            pass
+        elif filename in alt_ratings:
+            if alt_ratings[filename]==0:
                 ratings[filename] = default_score # TODO include date_added and times_checked to the dataframe 
             else: 
                 ratings[filename] = alt_ratings[filename]
@@ -54,8 +56,10 @@ def populate_missing_imgs(image_list, ratings, alt_ratings, default_score=1000):
             missing_count += 1
             print(f'{filename} added')
             ratings[filename] = default_score
-    if alt_count>0: print(f'{alt_count=}')
-    if missing_count>0: print(f'{missing_count=}')
+    if True:#alt_count>0: 
+        print(f'{alt_count=}')
+    if True:#missing_count>0: 
+        print(f'{missing_count=}')
     return ratings, alt_count+missing_count
 
 def save_updated_ratings(ratings, ratings_path):
@@ -98,17 +102,13 @@ def show_score_hist(df_ratings, centres_w_amp, bins=300):
 
 def init_img_ratings(target_path, centres_w_amp, fname_ratings='ratings.csv', fname_alt_ratings='ratings - Copy.csv'):
     image_list = check_for_imgs(target_path)
+    print(f"{len(image_list)=}")
     ratings_path = os.path.join(target_path, fname_ratings)
     alt_ratings_path = os.path.join(target_path,fname_alt_ratings)
-    print(f'alt_ratings_path')
     ratings = get_ratings_file(ratings_path, ratings={})
     alt_ratings = get_ratings_file(alt_ratings_path, ratings={})
-    print(f'alt_ratings')
     ratings, count = populate_missing_imgs(image_list, ratings, alt_ratings)
-    print('ratings, count')
-    if count>0: 
-        save_updated_ratings(ratings, target_path, fname_ratings)
-        print(f'ratings.csv saved')
+    save_updated_ratings(ratings, ratings_path)
     df_ratings = read_csv_df(ratings_path)
     show_score_hist(df_ratings, centres_w_amp)
     return image_list, ratings
@@ -153,7 +153,7 @@ def make_image_batch(ratings, target_areas, group_size=100, retrys=15):
 checked_hash = [] # hash representing image pairs that have already been checked
 def choose_img_pair(img_batch, checked_hash):
     ''' choose 2 images to be compared, that haven't yet beeen compared '''
-    img1, img2 = np.random.sample(img_batch, 2)
+    img1, img2 = np.random.permutation(img_batch)[:2]
     return img1, img2
 
 def gen_pair_hash(img1, img2, checked_hash):
@@ -162,13 +162,15 @@ def gen_pair_hash(img1, img2, checked_hash):
     checked_hash.append(hashed_pair)
     return checked_hash
 
-def setup_plots(fullscreen=True, vertical=False):
+def setup_plots(fullscreen=True, vertical=False, face_color='k'):
     fig, axes = plt.subplots(ncols=2, nrows=1, figsize=(20, 10))    
     if vertical: fig, axes = plt.subplots(ncols=1, nrows=2, figsize=(19, 23))    
     plt.subplots_adjust(left=0.05, bottom=0.05, right=0.95, top=0.95, wspace=0.05, hspace=0.05)
     if fullscreen:
         mng = plt.get_current_fig_manager()
         mng.full_screen_toggle()
+    plt.rcParams['image.cmap'] = 'gray'
+    fig.patch.set_facecolor(face_color) 
     return fig, axes
 
 def expected_score(rating1, rating2):
@@ -201,13 +203,16 @@ def on_key_release(event: KeyEvent):
     release_times[key] = time.time()
 
 def update_images(fig, axes, image1, image2, ratings, target_path, i, update_strength, 
-                  text_color='k', fname_ratings='ratings.csv'):
+                  text_color='k', face_color='k', fname_ratings='ratings.csv'):
     # Load the images
     image1_path = os.path.join(target_path, image1)
+    print(image1_path)
     image2_path = os.path.join(target_path, image2)
+    print(image2_path)
 
     # Display the images
     ax1, ax2 = axes
+    fig.patch.set_facecolor(face_color) 
     try:
         image1_data = Image.open(image1_path)
         image1_data = ImageOps.exif_transpose(image1_data)
@@ -267,7 +272,9 @@ def update_images(fig, axes, image1, image2, ratings, target_path, i, update_str
     else:
         print('Unknown Key')
         exit()
-    save_updated_ratings(ratings, target_path, fname_ratings)
+    print('Saving ratings to csv')
+    save_ratings_path = os.path.join(target_path, fname_ratings)
+    save_updated_ratings(ratings, save_ratings_path)
 
 
 # def cleanup():

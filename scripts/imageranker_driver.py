@@ -7,4 +7,12 @@ score_windows = [define_score_window(*score_window) for score_window in centres_
 batch_imgs = make_image_batch(ratings, centres_w_amp, group_size=20)
 # print(f'{batch_imgs=}')
 
+checked_hash = []
+img1, img2 = choose_img_pair(batch_imgs, checked_hash)
+checked_hash = gen_pair_hash(img1, img2, checked_hash)
+print(f'{checked_hash=}')
+
+fig, axes = setup_plots()
+
+update_images(fig, axes, img1, img2, ratings, target_path, i=0, update_strength=64)
 
