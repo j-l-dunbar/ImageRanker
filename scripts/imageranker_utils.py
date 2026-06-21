@@ -15,7 +15,7 @@ def check_for_imgs(target_path, valid_img_types=['.jpeg', '.jpg', '.png', '.webp
         imgs_in_target = [name for name in files if os.path.splitext(name)[-1] in valid_img_types]
     return imgs_in_target
 
-def get_ratings_file(ratings_path, ratings={}):
+def get_ratings_file(ratings_path, ratings={}): #TODO this ratings default needs to be updated to a pd.DataFrame
     if os.path.exists(ratings_path):
         ratings = read_csv_df(ratings_path)
     return ratings
@@ -78,12 +78,19 @@ def show_score_hist(df_ratings, centres_w_amp, bins=300):
     plt.show()
     return fig_score_hist
 
-def init_img_ratings(target_path, centres_w_amp, fname_ratings='ratings.csv', fname_alt_ratings='ratings - Copy.csv'):
+def init_img_ratings(target_path, centres_w_amp, 
+                     fname_ratings='ratings.csv', 
+                     fname_alt_ratings='ratings - Copy.csv'):
+    ''' reads in valid image files from the target path
+    sets up a ratings file to record the scores '''
     image_list = check_for_imgs(target_path)
     ratings_path = os.path.join(target_path, fname_ratings)
     alt_ratings_path = os.path.join(target_path,fname_alt_ratings)
-    ratings = get_ratings_file(ratings_path, ratings=pd.DataFrame(columns=['filename', 'rating']))
-    alt_ratings = get_ratings_file(alt_ratings_path, ratings=pd.DataFrame(columns=['filename', 'rating']))
+    columns = ['filename', 'rating']
+    ratings = get_ratings_file(ratings_path, 
+                               ratings=pd.DataFrame(columns=columns))
+    alt_ratings = get_ratings_file(alt_ratings_path, 
+                                   ratings=pd.DataFrame(columns=columns))
     ratings, count = populate_missing_imgs(image_list, ratings, alt_ratings)
     save_updated_ratings(ratings, ratings_path)
     show_score_hist(ratings, centres_w_amp)
@@ -93,6 +100,7 @@ def init_img_ratings(target_path, centres_w_amp, fname_ratings='ratings.csv', fn
 
 ### Select a batch of images
 def define_score_window(centre, amplitude):
+    ''' converts a centre and amplitue into an equivalent min-max range '''
     max_score = centre + amplitude
     min_score = centre - amplitude
     return [min_score, max_score]
@@ -112,16 +120,19 @@ def select_batch(valid_images, group_size):
     return valid_images.sample(n=group_size)
 
 def make_image_batch(ratings, target_areas, group_size=100, retrys=15):
-    score_windows = [define_score_window(centre, amplitude) for [centre, amplitude] in target_areas]
+    ''' takes a ratings file and some ratings windows from which to sample
+        returns a slice of the df according to group_size 
+        the sample windows will group upto `retrys` times if too few targets found
+    '''
+    score_windows = [define_score_window(cent, amp) for [cent, amp] in target_areas]
     valid_images = slice_valid_imgs(ratings, score_windows)
     batch_imgs = select_batch(valid_images, group_size)
     if len(batch_imgs)<group_size and retrys>0: 
         print("Couldn't find sufficient images...")
-        target_areas = [(centre, (amplitude+1)*1.25) for [centre, amplitude] in target_areas]
+        # expand the target areas
+        target_areas = [(cent, (amp+1)*1.25) for [cent, amp] in target_areas]
         batch_imgs = make_image_batch(ratings, target_areas, group_size, retrys-1)
     return batch_imgs
-
-
 
 
 
@@ -137,10 +148,12 @@ def gen_pair_hash(img1, img2):
     return hashed_pair
 
 def setup_plots(fullscreen=True, vertical=False, face_color='k'):
+    ''' initializes the figure to be used to rank the images '''
     fig, axes = plt.subplots(ncols=2, nrows=1, figsize=(20, 10))    
     if vertical: fig, axes = plt.subplots(ncols=1, nrows=2, figsize=(19, 23))    
     fig.patch.set_facecolor(face_color) 
-    plt.subplots_adjust(left=0.05, bottom=0.05, right=0.95, top=0.95, wspace=0.05, hspace=0.05)
+    plt.subplots_adjust(left=0.05, bottom=0.05, right=0.95, 
+                        top=0.95, wspace=0.05, hspace=0.05)
     if fullscreen:
         mng = plt.get_current_fig_manager()
         mng.full_screen_toggle()
@@ -150,6 +163,7 @@ def setup_plots(fullscreen=True, vertical=False, face_color='k'):
     return fig, axes
 
 def expected_score(rating1, rating2):
+    ''' Elo score adjustment '''
     return (1 / (1 + 10 ** ((rating2 - rating1) / 400)))
 
 def update_scores(winner, loser, ratings, k=32):
@@ -165,6 +179,7 @@ def update_scores(winner, loser, ratings, k=32):
 global release_times 
 release_times ={}
 def on_key_press(event: KeyEvent, repeat_threshold=0.05):
+    ''' records when and which key is pressed '''
     global keypressed # TODO this needs to be reworked -- this time delay is too inconsistent and gives too many false positives
     keypressed = event.key
     current_time = time.time()
@@ -175,16 +190,19 @@ def on_key_press(event: KeyEvent, repeat_threshold=0.05):
     real_keypress = True
 
 def on_key_release(event: KeyEvent):
+    ''' debouncing the key press if held down '''
     key = event.key # TODO this doesn't work unfortunately -- if you hold a key, the OS spams press & release
     release_times[key] = time.time()
 
 @lru_cache(maxsize=64)
 def load_image(im_path):
+    ''' loads images, keeps them cached for reuse '''
     img = Image.open(im_path)
     return ImageOps.exif_transpose(img)
 
-def update_images(fig, axes, image1, image2, ratings, target_path, i, update_strength, 
-                  text_color='k', face_color='k'): # TODO i needs to be reworked -- the whole flow of this function is hacky
+def update_images(fig, axes, image1, image2, ratings, target_path, 
+                  i, update_strength, text_color='k', face_color='k'): # TODO i needs to be reworked -- the whole flow of this function is hacky
+    ''' shows two images, and accepts user prompt for winner '''
     ax1, ax2 = axes
     image1_path = os.path.join(target_path, image1)
     image2_path = os.path.join(target_path, image2)
