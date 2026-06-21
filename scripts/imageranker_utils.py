@@ -274,15 +274,6 @@ def update_images(fig, axes, image1, image2, ratings, target_path, i, update_str
         print('Unknown Key')
         exit()
     return None
-    # save_ratings_path = os.path.join(target_path, fname_ratings)
-    # save_updated_ratings(ratings, save_ratings_path)
-
-
-# def cleanup():
-#     # if deleted: print(f'{deleted=}')
-#     save_updated_ratings()
-#     save_updated_ratings(ratings, ratings_path)
-# atexit.register(cleanup)
 
 if __name__=='__main__':
     deleted = []
