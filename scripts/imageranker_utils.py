@@ -4,7 +4,6 @@ import numpy as np
 import time
 import atexit
 import os
-import csv
 from functools import lru_cache
 from PIL import Image, ImageOps
 from matplotlib.backend_bases import KeyEvent
