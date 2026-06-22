@@ -1,4 +1,4 @@
-from imageranker_utils import *
+from scripts.utils_imageranker import *
 
 def main():
     fig, axes, ratings, target_path, update_strength, centres_w_amp, batch_size, pairs_per_round, rounds = setup()
