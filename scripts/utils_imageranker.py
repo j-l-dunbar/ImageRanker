@@ -23,7 +23,7 @@ def arg_parser(target_path, centres_w_amp, update_strength, batch_size, pairs_pe
                         type=str,
                         help='the directory containing the images to be scored'
                         )    
-    parser.add_argument('-w', '--windows_amps',
+    parser.add_argument('-w', '--windows',
                         nargs='?',
                         default=centres_w_amp,
                         type=json.loads,
@@ -59,16 +59,31 @@ def arg_parser(target_path, centres_w_amp, update_strength, batch_size, pairs_pe
                         type=bool,
                         help='if the figure will open in fullscreen or not'
                         )
+    parser.add_argument('-v', '--verbose',
+                        nargs='?',
+                        default=True,
+                        type=bool,
+                        help='if the values will be displayed before the program runs'
+                        )    
     args = parser.parse_args()
-    args = {    'target_path' : args.path,
-                'centres_w_amp' : args.windows_amps,
+    script_args = {    'target_path' : args.path,
+                'centres_w_amp' : args.windows,
                 'update_strength' : args.update_strength,
                 'batch_size' : args.batch_size,
                 'pairs_per_round' : args.pairs_checked if args.n_pairs_checked else args.batch_size,
                 'rounds' : args.rounds ,
                 'fullscreen' : args.fullscreen,
     }
-    return args
+    if args.verbose: display_args(script_args)
+    return script_args
+
+def display_args(args_dict):
+    ''' display the arguments to be fed into the script '''
+    print(f"\t{'Name':>20}  {'Value'}")
+    print(f"\t{10*'-':>20}  {10*'-'}")
+    for key,value in args_dict.items():
+        print(f"\t{key:>20}: {value}")
+
 
 
 ### Setup Dataframe
