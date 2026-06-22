@@ -17,50 +17,43 @@ def arg_parser():
     parser = argparse.ArgumentParser(
         description='Rank images within a folder using an Elo score via tournament'
     )
-    parser.add_argument('-p',
-                        '--path',
+    parser.add_argument('-p', '--path',
                         nargs='?',
                         default=os.curdir,
                         type=str,
                         help='the directory containing the images to be scored'
                         )    
-    parser.add_argument('-w',
-                        '--windows_amps',
+    parser.add_argument('-w', '--windows_amps',
                         nargs='?',
                         default=None,
                         type=json.loads,
                         help='list of lists containing a centre (Elo score) and an amplitude (range) within witch images will be chosen to compare'
                         )
-    parser.add_argument('-s',
-                        '--update_strength',
+    parser.add_argument('-s', '--update_strength',
                         nargs='?',
                         default=32,
                         type=int,
                         help='the max amount a score will change in a single comparison'
                         )
-    parser.add_argument('-b',
-                        '--batch_size',
+    parser.add_argument('-b', '--batch_size',
                         nargs='?',
                         default=80,
                         type=int,
                         help='how many images will be compared at a time'
                         )
-    parser.add_argument('-n',
-                        '--n_pairs_checked',
+    parser.add_argument('-n', '--n_pairs_checked',
                         nargs='?',
                         default=None,
                         type=int,
                         help='how many times two images will be sampled from a given batch'
                         )
-    parser.add_argument('-r',
-                        '--rounds',
+    parser.add_argument('-r', '--rounds',
                         nargs='?',
                         default=15,
                         type=int,
                         help='how many batches will be chosen before the program exits'
                         )
-    parser.add_argument('-f',
-                        '--fullscreen',
+    parser.add_argument('-f', '--fullscreen',
                         nargs='?',
                         default=True,
                         type=bool,
