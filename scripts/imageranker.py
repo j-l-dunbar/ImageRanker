@@ -1,7 +1,8 @@
 from scripts.utils_imageranker import *
 
-def main():
-    fig, axes, ratings, target_path, update_strength, centres_w_amp, batch_size, pairs_per_round, rounds = setup()
+def score_batches_images(): # TODO This should accept args instead of receiving them from setup_ratings_df()
+    ''' get `batch_size` images from `ratings` and compares them in pairs, waiting for user input to select a winner '''
+    fig, axes, ratings, target_path, update_strength, centres_w_amp, batch_size, pairs_per_round, rounds = setup_ratings_df()
     for round in range(1,rounds+1):    
         batch_imgs = make_image_batch(ratings, centres_w_amp, group_size=batch_size)
         checked_hash = set()
@@ -19,6 +20,8 @@ def main():
             if check_counter==max_times_checked:
                 print("Couldn't find enough valid pairs")
         print(f'Finished Round {round}')
+    fig.close()
+    return ratings
         
 if __name__=='__main__':
-    main()
+    score_batches_images() #
