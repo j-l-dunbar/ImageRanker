@@ -12,64 +12,63 @@ from matplotlib.backend_bases import KeyEvent
 
 
 ### accept command line arguments
-def arg_parser():
+def arg_parser(target_path, centres_w_amp, update_strength, batch_size, pairs_per_round, rounds, fullscreen):
     ''' Accepts commandline arguments '''
     parser = argparse.ArgumentParser(
         description='Rank images within a folder using an Elo score via tournament'
     )
     parser.add_argument('-p', '--path',
                         nargs='?',
-                        default=os.curdir,
+                        default=target_path,
                         type=str,
                         help='the directory containing the images to be scored'
                         )    
     parser.add_argument('-w', '--windows_amps',
                         nargs='?',
-                        default=None,
+                        default=centres_w_amp,
                         type=json.loads,
                         help='list of lists containing a centre (Elo score) and an amplitude (range) within witch images will be chosen to compare'
                         )
     parser.add_argument('-u', '--update_strength',
                         nargs='?',
-                        default=32,
+                        default=update_strength,
                         type=int,
                         help='the max amount a score will change in a single comparison'
                         )
     parser.add_argument('-s', '--batch_size',
                         nargs='?',
-                        default=80,
+                        default=batch_size,
                         type=int,
                         help='how many images will be compared at a time'
                         )
     parser.add_argument('-n', '--n_pairs_checked',
                         nargs='?',
-                        default=None,
+                        default=pairs_per_round,
                         type=int,
                         help='how many times two images will be sampled from a given batch. Defaults to batch_size'
                         )
     parser.add_argument('-r', '--rounds',
                         nargs='?',
-                        default=15,
+                        default=rounds,
                         type=int,
                         help='how many batches will be chosen before the program exits'
                         )
     parser.add_argument('-f', '--fullscreen',
                         nargs='?',
-                        default=True,
+                        default=fullscreen,
                         type=bool,
                         help='if the figure will open in fullscreen or not'
                         )
     args = parser.parse_args()
-    for arg in vars(args):
-        print('\t', arg, ':', getattr(args, arg), sep='')
-    target_path = args.path
-    centres_w_amp = args.windows_amps
-    update_strength = args.update_strength
-    batch_size = args.batch_size
-    pairs_per_round = args.pairs_checked if args.n_pairs_checked else batch_size
-    rounds = args.rounds 
-    fullscreen = args.fullscreen
-    return target_path, update_strength, centres_w_amp, batch_size, pairs_per_round, rounds, fullscreen
+    args = {    'target_path' : args.path,
+                'centres_w_amp' : args.windows_amps,
+                'update_strength' : args.update_strength,
+                'batch_size' : args.batch_size,
+                'pairs_per_round' : args.pairs_checked if args.n_pairs_checked else args.batch_size,
+                'rounds' : args.rounds ,
+                'fullscreen' : args.fullscreen,
+    }
+    return args
 
 
 ### Setup Dataframe
@@ -155,17 +154,17 @@ def init_img_ratings(target_path, centres_w_amp,
     ratings, count = populate_missing_imgs(image_list, ratings, alt_ratings)
     save_updated_ratings(ratings, ratings_path)
     show_score_hist(ratings, centres_w_amp)
-    return image_list, ratings
+    return ratings
 
-def setup_ratings_df(fname_ratings='ratings.csv'): # TODO this should take args directly, instead of calling arg_parser()
+def setup_ratings_df(target_path, update_strength, centres_w_amp, 
+                        batch_size, pairs_per_round, rounds, fullscreen,
+                        fname_ratings='ratings.csv', **args):
     ''' read the ratings data, make the df, init the plots, return the relevant variables for processing '''
-    args = arg_parser() # TODO this should be called from the driver script, and output fed into this function
-    target_path, update_strength, centres_w_amp, batch_size, pairs_per_round, rounds, fullscreen = args # TODO make these the args for the function
-    image_list, ratings = init_img_ratings(target_path, centres_w_amp, fname_ratings)
+    ratings = init_img_ratings(target_path, centres_w_amp, fname_ratings)
     ratings_path = os.path.join(target_path, fname_ratings)
     atexit.register(save_updated_ratings, ratings, ratings_path)
     fig, axes = setup_plots(fullscreen=fullscreen) 
-    return fig, axes, ratings, target_path, update_strength, centres_w_amp, batch_size, pairs_per_round, rounds
+    return fig, axes, ratings, target_path, update_strength, centres_w_amp, batch_size, pairs_per_round, rounds       
 
 
 
