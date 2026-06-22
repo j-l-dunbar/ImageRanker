@@ -156,6 +156,17 @@ def init_img_ratings(target_path, centres_w_amp,
     show_score_hist(ratings, centres_w_amp)
     return image_list, ratings
 
+def setup():
+    ''' read the ratings data, make the df, init the plots, return the relevant variables for processing '''
+    args = arg_parser()
+    target_path, update_strength, centres_w_amp, batch_size, pairs_per_round, rounds, fullscreen = args
+    fname_ratings = 'ratings.csv'
+    image_list, ratings = init_img_ratings(target_path, centres_w_amp, fname_ratings)
+    ratings_path = os.path.join(target_path, fname_ratings)
+    atexit.register(save_updated_ratings, ratings, ratings_path)
+    fig, axes = setup_plots(fullscreen=fullscreen) 
+    return fig, axes, ratings, target_path, update_strength, centres_w_amp, batch_size, pairs_per_round, rounds
+
 
 
 ### Select a batch of images
