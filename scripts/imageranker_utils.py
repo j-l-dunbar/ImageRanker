@@ -264,8 +264,6 @@ def update_images(fig, axes, image1, image2, ratings, target_path,
     return None
 
 if __name__=='__main__':
-    global keypressed, last_press_time
-    keypressed, last_press_time = '', {}
     checked_hash = [] # hash representing image pairs that have already been checked
     deleted = []
     target_path = os.curdir #TODO -- needs to be an argument or in a params file
