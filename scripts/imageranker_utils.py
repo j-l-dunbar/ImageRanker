@@ -135,15 +135,10 @@ def show_score_hist(df_ratings, centres_w_amp, bins=300):
     if centres_w_amp:
         for i, [centre, ampli] in enumerate(centres_w_amp):
             in_range = df_ratings[df_ratings.rating.between(centre-ampli, centre+ampli)].shape[0]
-            print(f'{in_range} in span_{i}')
-            if i==0: 
-                plt.text(x=centre, y=0, s=in_range, size=10,
-                        horizontalalignment='center', 
-                        verticalalignment='bottom')
-            else: 
-                plt.text(x=centre, y=0, s=f'span_{i}', size=10,
-                        horizontalalignment='center', 
-                        verticalalignment='bottom')
+            print(f'{centre-ampli, centre+ampli}:{in_range}')
+            plt.text(x=centre, y=0, s=in_range, size=10,
+                    horizontalalignment='center', 
+                    verticalalignment='bottom')
             plt.axvline(x=centre, c='r', alpha=0.2)
             plt.axvline(x=centre+ampli, c='g', alpha=0.2)
             plt.axvline(x=centre-ampli, c='g', alpha=0.2)     
@@ -201,7 +196,7 @@ def make_image_batch(ratings, target_areas, group_size=100, retrys=15):
     valid_images = slice_valid_imgs(ratings, score_windows)
     batch_imgs = select_batch(valid_images, group_size)
     if len(batch_imgs)<group_size and retrys>0: 
-        print(f"Couldn't find sufficient images in {score_windows=}...")
+        print(f"Couldn't find sufficient images in range(s) {score_windows}...")
         # expand the target areas
         target_areas = [(cent, (amp+1)*1.25) for [cent, amp] in target_areas]
         batch_imgs = make_image_batch(ratings, target_areas, group_size, retrys-1)
