@@ -29,13 +29,13 @@ def arg_parser():
                         type=json.loads,
                         help='list of lists containing a centre (Elo score) and an amplitude (range) within witch images will be chosen to compare'
                         )
-    parser.add_argument('-s', '--update_strength',
+    parser.add_argument('-u', '--update_strength',
                         nargs='?',
                         default=32,
                         type=int,
                         help='the max amount a score will change in a single comparison'
                         )
-    parser.add_argument('-b', '--batch_size',
+    parser.add_argument('-s', '--batch_size',
                         nargs='?',
                         default=80,
                         type=int,
@@ -45,7 +45,7 @@ def arg_parser():
                         nargs='?',
                         default=None,
                         type=int,
-                        help='how many times two images will be sampled from a given batch'
+                        help='how many times two images will be sampled from a given batch. Defaults to batch_size'
                         )
     parser.add_argument('-r', '--rounds',
                         nargs='?',
