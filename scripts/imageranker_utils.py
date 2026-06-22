@@ -2,11 +2,82 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import numpy as np
 import time
+import argparse
+import json
 import atexit
 import os
 from functools import lru_cache
 from PIL import Image, ImageOps
 from matplotlib.backend_bases import KeyEvent
+
+
+### accept command line arguments
+def arg_parser():
+    ''' Accepts commandline arguments '''
+    parser = argparse.ArgumentParser(
+        description='Rank images within a folder using an Elo score via tournament'
+    )
+    parser.add_argument('-p',
+                        '--path',
+                        nargs='?',
+                        default=os.curdir,
+                        type=str,
+                        help='the directory containing the images to be scored'
+                        )    
+    parser.add_argument('-w',
+                        '--windows_amps',
+                        nargs='?',
+                        default=None,
+                        type=json.loads,
+                        help='list of lists containing a centre (Elo score) and an amplitude (range) within witch images will be chosen to compare'
+                        )
+    parser.add_argument('-s',
+                        '--update_strength',
+                        nargs='?',
+                        default=32,
+                        type=int,
+                        help='the max amount a score will change in a single comparison'
+                        )
+    parser.add_argument('-b',
+                        '--batch_size',
+                        nargs='?',
+                        default=80,
+                        type=int,
+                        help='how many images will be compared at a time'
+                        )
+    parser.add_argument('-n',
+                        '--n_pairs_checked',
+                        nargs='?',
+                        default=None,
+                        type=int,
+                        help='how many times two images will be sampled from a given batch'
+                        )
+    parser.add_argument('-r',
+                        '--rounds',
+                        nargs='?',
+                        default=15,
+                        type=int,
+                        help='how many batches will be chosen before the program exits'
+                        )
+    parser.add_argument('-f',
+                        '--fullscreen',
+                        nargs='?',
+                        default=True,
+                        type=bool,
+                        help='if the figure will open in fullscreen or not'
+                        )
+    args = parser.parse_args()
+    for arg in vars(args):
+        print('\t', arg, ':', getattr(args, arg), sep='')
+    target_path = args.path
+    centres_w_amp = args.windows_amps
+    update_strength = args.update_strength
+    batch_size = args.batch_size
+    pairs_per_round = args.pairs_checked if args.n_pairs_checked else batch_size
+    rounds = args.rounds 
+    fullscreen = args.fullscreen
+    return target_path, update_strength, centres_w_amp, batch_size, pairs_per_round, rounds, fullscreen
+
 
 ### Setup Dataframe
 def check_for_imgs(target_path, valid_img_types=['.jpeg', '.jpg', '.png', '.webp']):
@@ -61,20 +132,21 @@ def show_score_hist(df_ratings, centres_w_amp, bins=300):
     df_ratings = df_ratings[df_ratings.rating !=0]
     hist_counts, hist_bins = np.histogram(df_ratings.rating, bins=bins)
     fig_score_hist = plt.stairs(hist_counts, hist_bins)
-    for i, [centre, ampli] in enumerate(centres_w_amp):
-        in_range = df_ratings[df_ratings.rating.between(centre-ampli, centre+ampli)].shape[0]
-        print(f'{in_range} in span_{i}')
-        if i==0: 
-            plt.text(x=centre, y=0, s=in_range, size=10,
-                    horizontalalignment='center', 
-                    verticalalignment='bottom')
-        else: 
-            plt.text(x=centre, y=0, s=f'span_{i}', size=10,
-                    horizontalalignment='center', 
-                    verticalalignment='bottom')
-        plt.axvline(x=centre, c='r', alpha=0.2)
-        plt.axvline(x=centre+ampli, c='g', alpha=0.2)
-        plt.axvline(x=centre-ampli, c='g', alpha=0.2)     
+    if centres_w_amp:
+        for i, [centre, ampli] in enumerate(centres_w_amp):
+            in_range = df_ratings[df_ratings.rating.between(centre-ampli, centre+ampli)].shape[0]
+            print(f'{in_range} in span_{i}')
+            if i==0: 
+                plt.text(x=centre, y=0, s=in_range, size=10,
+                        horizontalalignment='center', 
+                        verticalalignment='bottom')
+            else: 
+                plt.text(x=centre, y=0, s=f'span_{i}', size=10,
+                        horizontalalignment='center', 
+                        verticalalignment='bottom')
+            plt.axvline(x=centre, c='r', alpha=0.2)
+            plt.axvline(x=centre+ampli, c='g', alpha=0.2)
+            plt.axvline(x=centre-ampli, c='g', alpha=0.2)     
     plt.show()
     return fig_score_hist
 
@@ -107,6 +179,8 @@ def define_score_window(centre, amplitude):
 
 def slice_valid_imgs(ratings, score_windows):
     ''' find all images that are within the valid score window '''
+    if score_windows==None: 
+        return ratings
     mask = pd.Series(ratings.filename=='') # TODO this should be something like np.oneslike...
     for (lo, hi) in score_windows:
         mask |= ratings.rating.between(lo, hi) # or/equals -- included if true in either case
@@ -123,11 +197,11 @@ def make_image_batch(ratings, target_areas, group_size=100, retrys=15):
         returns a slice of the df according to group_size 
         the sample windows will group upto `retrys` times if too few targets found
     '''
-    score_windows = [define_score_window(cent, amp) for [cent, amp] in target_areas]
+    score_windows = [define_score_window(cent, amp) for [cent, amp] in target_areas] if target_areas else None
     valid_images = slice_valid_imgs(ratings, score_windows)
     batch_imgs = select_batch(valid_images, group_size)
     if len(batch_imgs)<group_size and retrys>0: 
-        print("Couldn't find sufficient images...")
+        print(f"Couldn't find sufficient images in {score_windows=}...")
         # expand the target areas
         target_areas = [(cent, (amp+1)*1.25) for [cent, amp] in target_areas]
         batch_imgs = make_image_batch(ratings, target_areas, group_size, retrys-1)
