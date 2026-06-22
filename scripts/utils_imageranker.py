@@ -79,7 +79,7 @@ def check_for_imgs(target_path, valid_img_types=['.jpeg', '.jpg', '.png', '.webp
         imgs_in_target = [name for name in files if os.path.splitext(name)[-1] in valid_img_types]
     return imgs_in_target
 
-def get_ratings_file(ratings_path, ratings={}): #TODO this ratings default needs to be updated to a pd.DataFrame
+def get_ratings_file(ratings_path, ratings={}): 
     if os.path.exists(ratings_path):
         ratings = read_csv_df(ratings_path)
     return ratings
@@ -253,7 +253,7 @@ global release_times
 release_times ={}
 def on_key_press(event: KeyEvent, key_press_interval=0.05):
     ''' records when and which key is pressed '''
-    global keypressed # TODO this needs to be reworked -- this time delay is too inconsistent and gives too many false positives
+    global keypressed # TODO this needs to be reworked -- this time delay is sometimes inconsistent and gives false positives -- problem has disappeared in the more optimized code
     keypressed = event.key
     current_time = time.time()
     last_release = release_times.get(keypressed, 0)
@@ -264,7 +264,7 @@ def on_key_press(event: KeyEvent, key_press_interval=0.05):
 
 def on_key_release(event: KeyEvent):
     ''' debouncing the key press if held down '''
-    key = event.key # TODO this doesn't work unfortunately -- if you hold a key, the OS spams press & release
+    key = event.key # TODO this could probably just be removed in favour of purely measuring time between button presses?
     release_times[key] = time.time()
 
 @lru_cache(maxsize=64)
@@ -276,11 +276,13 @@ def load_image(im_path, max_size=(1920,1080)):
     return img
 
 def update_images(fig, axes, image1, image2, ratings, target_path, 
-                  i, update_strength, text_color='k', face_color='k'): # TODO i needs to be reworked -- the whole flow of this function is hacky
+                  i, update_strength, text_color='k', face_color='k'):
     ''' shows two images, and accepts user prompt for winner '''
     ax1, ax2 = axes
+    # clear the old images
     ax1.cla()
     ax2.cla()
+    # load the new images
     image1_path = os.path.join(target_path, image1)
     image2_path = os.path.join(target_path, image2)
     fig.patch.set_facecolor(face_color) 
@@ -308,7 +310,7 @@ def update_images(fig, axes, image1, image2, ratings, target_path,
     real_keypress = False
     fig.waitforbuttonpress()
 
-    if not real_keypress: # TODO this is broken -- need to figure out a way to tell the difference between a stuck key and a single press
+    if not real_keypress: # TODO works well enough -- need to figure out a way to tell the difference between a stuck key and a single press
         raise Exception('Key press interval was too short')
     # score pair
     if keypressed in ["left", 'j', 'd', '-', '1']: 
