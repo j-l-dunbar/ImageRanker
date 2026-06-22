@@ -123,7 +123,8 @@ def read_csv_df(ratings_path, df_ratings=pd.DataFrame()):
 def show_score_hist(df_ratings, centres_w_amp, bins=300):
     ''' show a historgram of all the ratings in the ratings.csv file '''
     df_ratings = df_ratings[df_ratings.rating !=0]
-    hist_counts, hist_bins = np.histogram(df_ratings.rating, bins=bins)
+    df_no_1000 = df_ratings[df_ratings.rating !=1000.0]
+    hist_counts, hist_bins = np.histogram(df_no_1000.rating, bins=bins)
     fig_score_hist = plt.stairs(hist_counts, hist_bins)
     if centres_w_amp:
         for i, [centre, ampli] in enumerate(centres_w_amp):
