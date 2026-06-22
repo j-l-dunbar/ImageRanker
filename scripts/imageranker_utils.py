@@ -108,7 +108,6 @@ def define_score_window(centre, amplitude):
 def slice_valid_imgs(ratings, score_windows):
     ''' find all images that are within the valid score window '''
     mask = pd.Series(ratings.filename=='') # TODO this should be something like np.oneslike...
-    print(f'{mask.shape=}')
     for (lo, hi) in score_windows:
         mask |= ratings.rating.between(lo, hi) # or/equals -- included if true in either case
     return ratings[mask]
@@ -178,14 +177,14 @@ def update_scores(winner, loser, ratings, k=32):
 
 global release_times 
 release_times ={}
-def on_key_press(event: KeyEvent, repeat_threshold=0.05):
+def on_key_press(event: KeyEvent, key_press_interval=0.05):
     ''' records when and which key is pressed '''
     global keypressed # TODO this needs to be reworked -- this time delay is too inconsistent and gives too many false positives
     keypressed = event.key
     current_time = time.time()
     last_release = release_times.get(keypressed, 0)
-    if (current_time - last_release) < repeat_threshold: 
-        return
+    if (current_time - last_release) < key_press_interval: 
+        return # two presses happend too close together 
     global real_keypress 
     real_keypress = True
 
@@ -195,15 +194,19 @@ def on_key_release(event: KeyEvent):
     release_times[key] = time.time()
 
 @lru_cache(maxsize=64)
-def load_image(im_path):
+def load_image(im_path, max_size=(1920,1080)):
     ''' loads images, keeps them cached for reuse '''
     img = Image.open(im_path)
-    return ImageOps.exif_transpose(img)
+    img = ImageOps.exif_transpose(img)
+    img.thumbnail(max_size, Image.LANCZOS)
+    return img
 
 def update_images(fig, axes, image1, image2, ratings, target_path, 
                   i, update_strength, text_color='k', face_color='k'): # TODO i needs to be reworked -- the whole flow of this function is hacky
     ''' shows two images, and accepts user prompt for winner '''
     ax1, ax2 = axes
+    ax1.cla()
+    ax2.cla()
     image1_path = os.path.join(target_path, image1)
     image2_path = os.path.join(target_path, image2)
     fig.patch.set_facecolor(face_color) 
@@ -232,7 +235,7 @@ def update_images(fig, axes, image1, image2, ratings, target_path,
     fig.waitforbuttonpress()
 
     if not real_keypress: # TODO this is broken -- need to figure out a way to tell the difference between a stuck key and a single press
-        raise Exception('Key held for too long.')
+        raise Exception('Key press interval was too short')
     # score pair
     if keypressed in ["left", 'j', 'd', '-', '1']: 
         ratings = update_scores(image1, image2, ratings, k=update_strength)
@@ -265,22 +268,23 @@ if __name__=='__main__':
     keypressed, last_press_time = '', {}
     checked_hash = [] # hash representing image pairs that have already been checked
     deleted = []
-    target_path = './test_images'
+    target_path = os.curdir
     fname_ratings = 'ratings.csv'
-    centres_w_amp = [[1030,29], [970, 29]]
+    centres_w_amp = [[1000,9]]#, [970, 29]]
     image_list, ratings = init_img_ratings(target_path, centres_w_amp, fname_ratings)
     ratings_path = os.path.join(target_path, fname_ratings)
     print(f'{ratings.shape=}')
     atexit.register(save_updated_ratings, ratings, ratings_path)
-    rounds=5
-    pairs_per_round = 55
+    rounds=115
+    batch_size = 66
+    pairs_per_round = batch_size#(batch_size**2-batch_size)/2
+    fig, axes = setup_plots(fullscreen=True)
     for round in range(1,rounds+1):    
-        batch_imgs = make_image_batch(ratings, centres_w_amp, group_size=20)
-
-        fig, axes = setup_plots(fullscreen=False)
+        batch_imgs = make_image_batch(ratings, centres_w_amp, group_size=batch_size)
         checked_hash = set()
         pairs_checked = 0
-        for _ in range(100):
+        max_times_checked = 20*pairs_per_round
+        for check_counter in range(max_times_checked):
             img1, img2 = choose_img_pair(batch_imgs)
             hashed = gen_pair_hash(img1, img2)
             if hashed not in checked_hash: 
@@ -289,5 +293,7 @@ if __name__=='__main__':
                 update_images(fig, axes, img1, img2, ratings, target_path, i=0, update_strength=64)
             if pairs_checked>=pairs_per_round:
                 break
+            if check_counter==max_times_checked:
+                print("Couln't find enough valid pairs")
         print(f'Finished Round {round}')
 
