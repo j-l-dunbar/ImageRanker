@@ -1,4 +1,4 @@
-from scripts.utils_imageranker import *
+from utils_imageranker import *
 
 def score_batches_images(): # TODO This should accept args instead of receiving them from setup_ratings_df()
     ''' get `batch_size` images from `ratings` and compares them in pairs, waiting for user input to select a winner '''
