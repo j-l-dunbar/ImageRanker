@@ -1,5 +1,28 @@
 from imageranker_utils import *
+import argparse
+
+
 def main():
+    parser = argparse.ArgumentParser(
+        description='Rank images within a folder using an Elo score via tournament'
+    )
+    parser.add_argument('-s',
+                        '--strength',
+                        nargs='?',
+                        const=32,
+                        type=int,
+                        help='the mean amount a score will change in a single comparison'
+                        )
+    parser.add_argument('-s',
+                        '--strength',
+                        nargs='?',
+                        const=32,
+                        type=int,
+                        help='the mean amount a score will change in a single comparison'
+                        )
+    args = parser.parse_args()
+    update_strength = args.strength*2
+
     checked_hash = [] # hash representing image pairs that have already been checked
     deleted = []
     target_path = os.curdir #TODO -- needs to be an argument or in a params file
@@ -24,7 +47,7 @@ def main():
             if hashed not in checked_hash: 
                 pairs_checked+=1
                 checked_hash.add(hashed)
-                update_images(fig, axes, img1, img2, ratings, target_path, i=0, update_strength=64) #TODO -- needs to be an argument or in a params file
+                update_images(fig, axes, img1, img2, ratings, target_path, i=0, update_strength=update_strength)
             if pairs_checked>=pairs_per_round:
                 break
             if check_counter==max_times_checked:
