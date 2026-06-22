@@ -12,7 +12,7 @@ from matplotlib.backend_bases import KeyEvent
 
 
 ### accept command line arguments
-def arg_parser(target_path, centres_w_amp, update_strength, batch_size, pairs_per_round, rounds, fullscreen):
+def arg_parser(target_path, windows_amp, update_strength, batch_size, pairs_per_round, rounds, fullscreen):
     ''' Accepts commandline arguments '''
     parser = argparse.ArgumentParser(
         description='Rank images within a folder using an Elo score via tournament'
@@ -23,9 +23,9 @@ def arg_parser(target_path, centres_w_amp, update_strength, batch_size, pairs_pe
                         type=str,
                         help='the directory containing the images to be scored'
                         )    
-    parser.add_argument('-w', '--windows',
+    parser.add_argument('-w', '--windows_amp',
                         nargs='?',
-                        default=centres_w_amp,
+                        default=windows_amp,
                         type=json.loads,
                         help='list of lists containing a centre (Elo score) and an amplitude (range) within witch images will be chosen to compare'
                         )
@@ -67,7 +67,7 @@ def arg_parser(target_path, centres_w_amp, update_strength, batch_size, pairs_pe
                         )    
     args = parser.parse_args()
     script_args = {    'target_path' : args.path,
-                'centres_w_amp' : args.windows,
+                'windows_amp' : args.windows_amp,
                 'update_strength' : args.update_strength,
                 'batch_size' : args.batch_size,
                 'pairs_per_round' : args.pairs_checked if args.n_pairs_checked else args.batch_size,
@@ -134,14 +134,14 @@ def read_csv_df(ratings_path, df_ratings=pd.DataFrame()):
         print('No Ratings Defined')
     return df_ratings
 
-def show_score_hist(df_ratings, centres_w_amp, bins=300):
+def show_score_hist(df_ratings, windows_amp, bins=300):
     ''' show a historgram of all the ratings in the ratings.csv file '''
     df_ratings = df_ratings[df_ratings.rating !=0]
     df_no_1000 = df_ratings[df_ratings.rating !=1000.0]
     hist_counts, hist_bins = np.histogram(df_no_1000.rating, bins=bins)
     fig_score_hist = plt.stairs(hist_counts, hist_bins)
-    if centres_w_amp:
-        for i, [centre, ampli] in enumerate(centres_w_amp):
+    if windows_amp:
+        for i, [centre, ampli] in enumerate(windows_amp):
             in_range = df_ratings[df_ratings.rating.between(centre-ampli, centre+ampli)].shape[0]
             print(f'{centre-ampli, centre+ampli}:{in_range}')
             plt.text(x=centre, y=0, s=in_range, size=10,
@@ -153,7 +153,7 @@ def show_score_hist(df_ratings, centres_w_amp, bins=300):
     plt.show()
     return fig_score_hist
 
-def init_img_ratings(target_path, centres_w_amp, 
+def init_img_ratings(target_path, windows_amp, 
                      fname_ratings='ratings.csv', 
                      fname_alt_ratings='ratings - Copy.csv'):
     ''' reads in valid image files from the target path
@@ -168,18 +168,18 @@ def init_img_ratings(target_path, centres_w_amp,
                                    ratings=pd.DataFrame(columns=columns))
     ratings, count = populate_missing_imgs(image_list, ratings, alt_ratings)
     save_updated_ratings(ratings, ratings_path)
-    show_score_hist(ratings, centres_w_amp)
+    show_score_hist(ratings, windows_amp)
     return ratings
 
-def setup_ratings_df(target_path, update_strength, centres_w_amp, 
+def setup_ratings_df(target_path, update_strength, windows_amp, 
                         batch_size, pairs_per_round, rounds, fullscreen,
                         fname_ratings='ratings.csv', **args):
     ''' read the ratings data, make the df, init the plots, return the relevant variables for processing '''
-    ratings = init_img_ratings(target_path, centres_w_amp, fname_ratings)
+    ratings = init_img_ratings(target_path, windows_amp, fname_ratings)
     ratings_path = os.path.join(target_path, fname_ratings)
     atexit.register(save_updated_ratings, ratings, ratings_path)
     fig, axes = setup_plots(fullscreen=fullscreen) 
-    return fig, axes, ratings, target_path, update_strength, centres_w_amp, batch_size, pairs_per_round, rounds       
+    return fig, axes, ratings, target_path, update_strength, windows_amp, batch_size, pairs_per_round, rounds       
 
 
 
