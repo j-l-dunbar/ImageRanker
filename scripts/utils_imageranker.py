@@ -166,7 +166,7 @@ def show_score_hist(df_ratings, windows_amp, bins=150):
 
 def init_img_ratings(target_path, windows_amp, 
                      fname_ratings='ratings.csv', 
-                     fname_alt_ratings='ratings - Copy.csv', 
+                     fname_alt_ratings='alt_ratings.csv', 
                      default_score=1000, ):
     ''' reads in valid image files from the target path
     sets up a ratings file to record the scores '''
