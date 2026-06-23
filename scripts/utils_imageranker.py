@@ -208,7 +208,7 @@ def slice_valid_imgs(ratings, score_windows):
     ''' find all images that are within the valid score window '''
     if score_windows is None: 
         return ratings
-    mask = pd.Series(ratings.filename=='') # TODO this should be something like np.oneslike...
+    mask = pd.Series(ratings.rating=='') 
     for (lo, hi) in score_windows:
         mask |= ratings.rating.between(lo, hi) # or/equals -- included if true in either case
     return ratings[mask]
