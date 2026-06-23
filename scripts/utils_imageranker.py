@@ -166,7 +166,8 @@ def show_score_hist(df_ratings, windows_amp, bins=150):
 
 def init_img_ratings(target_path, windows_amp, 
                      fname_ratings='ratings.csv', 
-                     fname_alt_ratings='ratings - Copy.csv'):
+                     fname_alt_ratings='ratings - Copy.csv', 
+                     default_score=1000, ):
     ''' reads in valid image files from the target path
     sets up a ratings file to record the scores '''
     image_list = check_for_imgs(target_path)
@@ -177,10 +178,10 @@ def init_img_ratings(target_path, windows_amp,
                                default_ratings=pd.DataFrame(columns=columns))
     alt_ratings = get_ratings_file(alt_ratings_path, 
                                    default_ratings=pd.DataFrame(columns=columns))
-    print(f"{ratings.columns=}")
-    ratings, count = populate_missing_imgs(image_list, ratings, alt_ratings)
+    ratings, count = populate_missing_imgs(image_list, ratings, alt_ratings, default_score)
     save_updated_ratings(ratings, ratings_path)
-    show_score_hist(ratings, windows_amp)
+    if any(ratings.rating!=default_score):
+        show_score_hist(ratings, windows_amp)
     return ratings
 
 def setup_ratings_df(target_path, update_strength, windows_amp, 
