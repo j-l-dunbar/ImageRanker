@@ -93,9 +93,19 @@ def check_for_imgs(target_path, valid_img_types=['.jpeg', '.jpg', '.png', '.webp
         imgs_in_target = [name for name in files if os.path.splitext(name)[-1] in valid_img_types]
     return imgs_in_target
 
-def get_ratings_file(ratings_path, ratings={}): 
-    if os.path.exists(ratings_path):
-        ratings = read_csv_df(ratings_path)
+def get_ratings_file(ratings_path, default_ratings): 
+    ratings = default_ratings
+    if not os.path.exists(ratings_path):
+        fname = os.path.basename(ratings_path)
+        if fname=='ratings.csv': 
+            print('No Ratings Defined')
+            print(f'Should a {fname} file be made? y/[n]: ', end='')
+            if input().lower() not in ['y', 'yes']:
+                exit()
+            print()
+    else: 
+        with open(ratings_path) as f: 
+            ratings = pd.read_csv(f)
     return ratings
 
 def populate_missing_imgs(image_list, ratings, alt_ratings, default_score=1000):
@@ -164,9 +174,10 @@ def init_img_ratings(target_path, windows_amp,
     alt_ratings_path = os.path.join(target_path,fname_alt_ratings)
     columns = ['filename', 'rating']
     ratings = get_ratings_file(ratings_path, 
-                               ratings=pd.DataFrame(columns=columns))
+                               default_ratings=pd.DataFrame(columns=columns))
     alt_ratings = get_ratings_file(alt_ratings_path, 
-                                   ratings=pd.DataFrame(columns=columns))
+                                   default_ratings=pd.DataFrame(columns=columns))
+    print(f"{ratings.columns=}")
     ratings, count = populate_missing_imgs(image_list, ratings, alt_ratings)
     save_updated_ratings(ratings, ratings_path)
     show_score_hist(ratings, windows_amp)
