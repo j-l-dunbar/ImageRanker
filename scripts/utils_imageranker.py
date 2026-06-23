@@ -303,7 +303,7 @@ def load_image(im_path, max_size=(1920,1080)):
     return img
 
 def update_images(fig, axes, image1, image2, ratings, target_path, 
-                  update_strength, i, text_color='k', face_color='k'):
+                  update_strength, text_color='k', face_color='k'):
     ''' shows two images, and accepts user prompt for winner '''
     ax1, ax2 = axes
     # clear the old images
@@ -318,15 +318,13 @@ def update_images(fig, axes, image1, image2, ratings, target_path,
         ax1.imshow(image1_data)
     except Exception:
         print(f'could not display image {image1=}...')
-        i -=1
-        return i
+        return 
     try:
         image2_data = load_image(image2_path)
         ax2.imshow(image2_data)
     except Exception:
         print(f'could not display image {image2=}...')
-        i -=1
-        return i
+        return 
     ax1.set_title(f"{image1[:21]}", c=text_color)
     ax2.set_title(f"{image2[:21]}", c=text_color)
     fig.canvas.draw()
