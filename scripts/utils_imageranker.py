@@ -280,18 +280,19 @@ global release_times
 release_times ={}
 def on_key_press(event: KeyEvent, key_press_interval=0.05):
     ''' records when and which key is pressed '''
-    global keypressed # TODO this needs to be reworked -- this time delay is sometimes inconsistent and gives false positives -- problem has disappeared in the more optimized code
+    global keypressed
     keypressed = event.key
     current_time = time.time()
     last_release = release_times.get(keypressed, 0)
     if (current_time - last_release) < key_press_interval: 
-        return # two presses happend too close together 
+        # two presses happend too close together 
+        return
     global real_keypress 
     real_keypress = True
 
 def on_key_release(event: KeyEvent):
     ''' debouncing the key press if held down '''
-    key = event.key # TODO this could probably just be removed in favour of purely measuring time between button presses?
+    key = event.key 
     release_times[key] = time.time()
 
 @lru_cache(maxsize=64)
@@ -335,7 +336,7 @@ def update_images(fig, axes, image1, image2, ratings, target_path,
     real_keypress = False
     fig.waitforbuttonpress()
 
-    if not real_keypress: # TODO works well enough -- need to figure out a way to tell the difference between a stuck key and a single press
+    if not real_keypress: 
         raise Exception('Key press interval was too short')
     # score pair
     if keypressed in ["left", 'j', 'd', '-', '1']: 
