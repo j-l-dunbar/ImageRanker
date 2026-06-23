@@ -353,7 +353,7 @@ def select_batch(valid_images, group_size):
         return valid_images
     return valid_images.sample(n=group_size)
 
-def make_image_batch(ratings, windows_amp, batch_size=100, retrys=15, **args):
+def make_image_batch(ratings, windows_amp, batch_size=100, retries=15, **args):
     ''' takes a ratings file and some ratings windows from which to sample
         returns a slice of the df according to group_size 
         the sample windows will group upto `retrys` times if too few targets found
@@ -361,11 +361,11 @@ def make_image_batch(ratings, windows_amp, batch_size=100, retrys=15, **args):
     score_windows = [define_score_window(cent, amp) for [cent, amp] in windows_amp] if windows_amp else None
     valid_images = slice_valid_imgs(ratings, score_windows)
     batch_imgs = select_batch(valid_images, batch_size)
-    if len(batch_imgs)<batch_size and retrys>0: 
+    if len(batch_imgs)<batch_size and retries>0: 
         print(f"Insufficient images in {score_windows}...")
         # expand the target areas
         windows_amp = [(cent, (amp+1)*1.25) for [cent, amp] in windows_amp]
-        batch_imgs = make_image_batch(ratings, windows_amp, batch_size, retrys-1)
+        batch_imgs = make_image_batch(ratings, windows_amp, batch_size, retries-1)
     return batch_imgs
 
 
