@@ -19,9 +19,6 @@ class ImageRankerApp():
         self.target_path = target_path
         self.update_strength = update_strength
         self.windows_amp = windows_amp
-        # self.batch_size = batch_size
-        # self.pairs_per_round = pairs_per_round
-        # self.rounds = rounds
         self.fullscreen = fullscreen
         self.fname_ratings = fname_ratings
         self.ratings_path = os.path.join(target_path, fname_ratings)
