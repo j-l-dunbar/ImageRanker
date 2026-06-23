@@ -30,7 +30,7 @@ if __name__=='__main__':
                 'target_path' : os.path.curdir,
                 'windows_amp' : None,
                 'update_strength' : 64,
-                'batch_size' : 2,
+                'batch_size' : 30,
                 'pairs_per_round' : None,
                 'rounds' : 150,
                 'fullscreen' : True,
