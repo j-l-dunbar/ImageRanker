@@ -13,8 +13,120 @@ from matplotlib.backend_bases import KeyEvent
 
 class ImageRankerApp():
     def __init__(self):
-        pass
+        self.release_times = {}
+        self.keypressed = None
+        self.real_keypress = False
+
+    def setup_plots(self, fullscreen=True, vertical=False, face_color='k'):
+        ''' initializes the figure to be used to rank the images '''
+        fig, axes = plt.subplots(ncols=2, nrows=1, figsize=(20, 10))    
+        if vertical: fig, axes = plt.subplots(ncols=1, nrows=2, figsize=(19, 23))    
+        fig.patch.set_facecolor(face_color) 
+        plt.subplots_adjust(left=0.05, bottom=0.05, right=0.95, 
+                            top=0.95, wspace=0.05, hspace=0.05)
+        if fullscreen:
+            mng = plt.get_current_fig_manager()
+            mng.full_screen_toggle()
+        plt.rcParams['image.cmap'] = 'gray'    
+        fig.canvas.mpl_connect('key_press_event', self.on_key_press)
+        fig.canvas.mpl_connect('key_release_event', self.on_key_release)
+        return fig, axes
+        
+
+    def setup_ratings_df(self, target_path, update_strength, windows_amp, 
+                            batch_size, pairs_per_round, rounds, fullscreen,
+                            fname_ratings='ratings.csv', **args):
+        ''' read the ratings data, make the df, init the plots, return the relevant variables for processing '''
+        ratings = init_img_ratings(target_path, windows_amp, fname_ratings)
+        ratings_path = os.path.join(target_path, fname_ratings)
+        atexit.register(save_updated_ratings, ratings, ratings_path)
+        fig, axes = self.setup_plots(fullscreen=fullscreen) 
+        return fig, axes, ratings, target_path, update_strength, windows_amp, batch_size, pairs_per_round, rounds       
+
+    def on_key_press(self, event: KeyEvent, key_press_interval=0.05):
+        ''' records when and which key is pressed '''
+        self.keypressed = event.key
+        current_time = time.time()
+        last_release = self.release_times.get(self.keypressed, 0)
+        if (current_time - last_release) < key_press_interval: 
+            # two presses happend too close together 
+            return
+        self.real_keypress = True
     
+    def on_key_release(self, event: KeyEvent):
+        ''' debouncing the key press if held down '''
+        key = event.key 
+        self.release_times[key] = time.time()
+
+    @lru_cache(maxsize=64)
+    def load_image(self, im_path, max_size=(1920,1080)):
+        ''' loads images, keeps them cached for reuse '''
+        img = Image.open(im_path)
+        img = ImageOps.exif_transpose(img)
+        img.thumbnail(max_size, Image.LANCZOS)
+        return img
+
+    def update_images(self, fig, axes, image1, image2, ratings, target_path, 
+                    update_strength, text_color='k', face_color='k'):
+        ''' shows two images, and accepts user prompt for winner '''
+        ax1, ax2 = axes
+        # clear the old images
+        ax1.cla()
+        ax2.cla()
+        # load the new images
+        image1_path = os.path.join(target_path, image1)
+        image2_path = os.path.join(target_path, image2)
+        fig.patch.set_facecolor(face_color) 
+        try:
+            image1_data = self.load_image(image1_path)
+            ax1.imshow(image1_data)
+        except Exception:
+            print(f'could not display image {image1=}...')
+            return False
+        try:
+            image2_data = self.load_image(image2_path)
+            ax2.imshow(image2_data)
+        except Exception:
+            print(f'could not display image {image2=}...')
+            return False
+        ax1.set_title(f"{image1[:21]}", c=text_color)
+        ax2.set_title(f"{image2[:21]}", c=text_color)
+        fig.canvas.draw()
+        fig.show()
+
+        # Wait for user input
+        self.real_keypress = False
+        fig.waitforbuttonpress()
+
+        if not self.real_keypress: 
+            raise Exception('Key press interval was too short')
+        # score pair
+        if self.keypressed in ["left", 'j', 'd', '-', '1']: 
+            ratings = update_scores(image1, image2, ratings, k=update_strength)
+            return True
+        elif self.keypressed in ["right", 'k', 'f', '=', '2']:
+            ratings = update_scores(image2, image1, ratings, k=update_strength)
+            return True
+        # delete selected image
+        elif self.keypressed == ',':
+            print(f'removing {image1=}')
+            ratings = update_scores(image2, image1, ratings, k=update_strength)
+            ratings.loc[ratings.filename==image1].rating =0
+            os.remove(image1_path)
+            return True
+        elif self.keypressed == '.':
+            print(f'removing {image2=}')
+            ratings = update_scores(image1, image2, ratings, k=update_strength)
+            ratings.loc[ratings.filename==image2].rating =0
+            os.remove(image2_path)
+            return True
+        # skip scoring pair
+        elif self.keypressed in ['up', 'backspace', '`']:
+            print(f"\t{image1, image2}")
+            return False 
+        # exit program
+        else:
+            exit()
     
 
 ### accept command line arguments
@@ -191,15 +303,6 @@ def init_img_ratings(target_path, windows_amp,
         show_score_hist(ratings, windows_amp)
     return ratings
 
-def setup_ratings_df(target_path, update_strength, windows_amp, 
-                        batch_size, pairs_per_round, rounds, fullscreen,
-                        fname_ratings='ratings.csv', **args):
-    ''' read the ratings data, make the df, init the plots, return the relevant variables for processing '''
-    ratings = init_img_ratings(target_path, windows_amp, fname_ratings)
-    ratings_path = os.path.join(target_path, fname_ratings)
-    atexit.register(save_updated_ratings, ratings, ratings_path)
-    fig, axes = setup_plots(fullscreen=fullscreen) 
-    return fig, axes, ratings, target_path, update_strength, windows_amp, batch_size, pairs_per_round, rounds       
 
 
 
@@ -253,20 +356,6 @@ def gen_pair_hash(img1, img2):
     hashed_pair = frozenset((img1, img2))
     return hashed_pair
 
-def setup_plots(fullscreen=True, vertical=False, face_color='k'):
-    ''' initializes the figure to be used to rank the images '''
-    fig, axes = plt.subplots(ncols=2, nrows=1, figsize=(20, 10))    
-    if vertical: fig, axes = plt.subplots(ncols=1, nrows=2, figsize=(19, 23))    
-    fig.patch.set_facecolor(face_color) 
-    plt.subplots_adjust(left=0.05, bottom=0.05, right=0.95, 
-                        top=0.95, wspace=0.05, hspace=0.05)
-    if fullscreen:
-        mng = plt.get_current_fig_manager()
-        mng.full_screen_toggle()
-    plt.rcParams['image.cmap'] = 'gray'    
-    fig.canvas.mpl_connect('key_press_event', on_key_press)
-    fig.canvas.mpl_connect('key_release_event', on_key_release)
-    return fig, axes
 
 def expected_score(rating1, rating2):
     ''' Elo score adjustment '''
@@ -282,92 +371,7 @@ def update_scores(winner, loser, ratings, k=32):
     ratings.loc[ratings.filename==loser, 'rating'] = (rating_loser + k * (0 - expected_loser))
     return ratings
 
-global release_times 
-release_times ={}
-def on_key_press(event: KeyEvent, key_press_interval=0.05):
-    ''' records when and which key is pressed '''
-    global keypressed
-    keypressed = event.key
-    current_time = time.time()
-    last_release = release_times.get(keypressed, 0)
-    if (current_time - last_release) < key_press_interval: 
-        # two presses happend too close together 
-        return
-    global real_keypress 
-    real_keypress = True
 
-def on_key_release(event: KeyEvent):
-    ''' debouncing the key press if held down '''
-    key = event.key 
-    release_times[key] = time.time()
 
-@lru_cache(maxsize=64)
-def load_image(im_path, max_size=(1920,1080)):
-    ''' loads images, keeps them cached for reuse '''
-    img = Image.open(im_path)
-    img = ImageOps.exif_transpose(img)
-    img.thumbnail(max_size, Image.LANCZOS)
-    return img
 
-def update_images(fig, axes, image1, image2, ratings, target_path, 
-                  update_strength, text_color='k', face_color='k'):
-    ''' shows two images, and accepts user prompt for winner '''
-    ax1, ax2 = axes
-    # clear the old images
-    ax1.cla()
-    ax2.cla()
-    # load the new images
-    image1_path = os.path.join(target_path, image1)
-    image2_path = os.path.join(target_path, image2)
-    fig.patch.set_facecolor(face_color) 
-    try:
-        image1_data = load_image(image1_path)
-        ax1.imshow(image1_data)
-    except Exception:
-        print(f'could not display image {image1=}...')
-        return False
-    try:
-        image2_data = load_image(image2_path)
-        ax2.imshow(image2_data)
-    except Exception:
-        print(f'could not display image {image2=}...')
-        return False
-    ax1.set_title(f"{image1[:21]}", c=text_color)
-    ax2.set_title(f"{image2[:21]}", c=text_color)
-    fig.canvas.draw()
-    fig.show()
 
-    # Wait for user input
-    global real_keypress 
-    real_keypress = False
-    fig.waitforbuttonpress()
-
-    if not real_keypress: 
-        raise Exception('Key press interval was too short')
-    # score pair
-    if keypressed in ["left", 'j', 'd', '-', '1']: 
-        ratings = update_scores(image1, image2, ratings, k=update_strength)
-        return True
-    elif keypressed in ["right", 'k', 'f', '=', '2']:
-        ratings = update_scores(image2, image1, ratings, k=update_strength)
-        return True
-    # delete selected image
-    elif keypressed == ',':
-        print(f'removing {image1=}')
-        ratings = update_scores(image2, image1, ratings, k=update_strength)
-        ratings.loc[ratings.filename==image1].rating =0
-        os.remove(image1_path)
-        return True
-    elif keypressed == '.':
-        print(f'removing {image2=}')
-        ratings = update_scores(image1, image2, ratings, k=update_strength)
-        ratings.loc[ratings.filename==image2].rating =0
-        os.remove(image2_path)
-        return True
-    # skip scoring pair
-    elif keypressed in ['up', 'backspace', '`']:
-        print(f"\t{image1, image2}")
-        return False 
-    # exit program
-    else:
-        exit()

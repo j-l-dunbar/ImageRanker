@@ -3,7 +3,8 @@ from utils_imageranker import *
 def score_batches_images(args):
     ''' get `batch_size` images from `ratings` and compares them in pairs
         waits for user input to select a winner '''
-    fig, axes, ratings, target_path, update_strength, windows_amp, batch_size, pairs_per_round, rounds = setup_ratings_df(**args)
+    imagerankerapp = ImageRankerApp()
+    fig, axes, ratings, target_path, update_strength, windows_amp, batch_size, pairs_per_round, rounds = imagerankerapp.setup_ratings_df(**args)
     for check_pairs_round in range(1,rounds+1):    
         batch_imgs = make_image_batch(ratings, windows_amp, batch_size)
         checked_hash = set()
@@ -14,7 +15,7 @@ def score_batches_images(args):
             hashed = gen_pair_hash(img1, img2)
             if hashed not in checked_hash:
                 checked_hash.add(hashed)
-                checked_bool = update_images(fig, axes, img1, img2, ratings, target_path, update_strength)
+                checked_bool = imagerankerapp.update_images(fig, axes, img1, img2, ratings, target_path, update_strength)
                 if checked_bool: 
                     pairs_checked+=1
             if pairs_checked>=pairs_per_round:
