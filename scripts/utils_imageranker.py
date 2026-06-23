@@ -149,8 +149,7 @@ def show_score_hist(df_ratings, windows_amp, bins=150):
     df_ratings = df_ratings[df_ratings.rating !=0]
     df_no_1000 = df_ratings[df_ratings.rating !=1000.0]
     print(f'num unscored: {df_ratings.shape[0]-df_no_1000.shape[0]}')
-    hist_counts, hist_bins = np.histogram(df_no_1000.rating, bins=bins)
-    fig_score_hist = plt.stairs(hist_counts, hist_bins)
+    fig_score_hist = plt.hist(df_no_1000.rating, bins)
     if windows_amp:
         for i, [centre, ampli] in enumerate(windows_amp):
             in_range = df_ratings[df_ratings.rating.between(centre-ampli, centre+ampli)].shape[0]
