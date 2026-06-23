@@ -131,15 +131,17 @@ class ImageRankerApp():
         elif self.keypressed == ',':
             print(f'removing {image1=}')
             self.ratings = self.update_scores(image2, image1, self.ratings, k=self.update_strength)
-            self.ratings.loc[self.ratings.filename==image1, 'rating']=0
+            row = self.ratings.loc[self.ratings.filename==image1].index
+            self.ratings.drop(row, inplace=True)
             os.remove(image1_path)
-            return True
+            return image1
         elif self.keypressed == '.':
             print(f'removing {image2=}')
             self.ratings = self.update_scores(image1, image2, self.ratings, k=self.update_strength)
-            self.ratings.loc[self.ratings.filename==image2, 'rating']=0
+            row = self.ratings.loc[self.ratings.filename==image2].index
+            self.ratings.drop(row, inplace=True)
             os.remove(image2_path)
-            return True
+            return image2
         # skip scoring pair
         elif self.keypressed in ['up', 'backspace', '`']:
             print(f"\t{image1, image2}")

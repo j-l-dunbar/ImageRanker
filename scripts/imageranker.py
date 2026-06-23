@@ -16,8 +16,11 @@ def score_batches_images(rounds, pairs_per_round, **args):
             hashed = gen_pair_hash(img1, img2)
             if hashed not in checked_hash:
                 checked_hash.add(hashed)
-                checked_bool = ira.update_images(img1, img2)
-                if checked_bool: 
+                checked_result = ira.update_images(img1, img2)
+                if type(checked_result)==str:  # remove deleted image from the batch
+                    row = batch_imgs.loc[batch_imgs.filename==checked_result].index
+                    batch_imgs.drop(row, inplace=True)
+                if checked_result==True: 
                     pairs_checked+=1
             if pairs_checked>=pairs_per_round:
                 break
