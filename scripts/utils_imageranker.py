@@ -318,13 +318,13 @@ def update_images(fig, axes, image1, image2, ratings, target_path,
         ax1.imshow(image1_data)
     except Exception:
         print(f'could not display image {image1=}...')
-        return 
+        return False
     try:
         image2_data = load_image(image2_path)
         ax2.imshow(image2_data)
     except Exception:
         print(f'could not display image {image2=}...')
-        return 
+        return False
     ax1.set_title(f"{image1[:21]}", c=text_color)
     ax2.set_title(f"{image2[:21]}", c=text_color)
     fig.canvas.draw()
@@ -340,26 +340,27 @@ def update_images(fig, axes, image1, image2, ratings, target_path,
     # score pair
     if keypressed in ["left", 'j', 'd', '-', '1']: 
         ratings = update_scores(image1, image2, ratings, k=update_strength)
+        return True
     elif keypressed in ["right", 'k', 'f', '=', '2']:
         ratings = update_scores(image2, image1, ratings, k=update_strength)
+        return True
     # delete selected image
     elif keypressed == ',':
         print(f'removing {image1=}')
         ratings = update_scores(image2, image1, ratings, k=update_strength)
         ratings.loc[ratings.filename==image1].rating =0
         os.remove(image1_path)
-        return image1
+        return True
     elif keypressed == '.':
         print(f'removing {image2=}')
         ratings = update_scores(image1, image2, ratings, k=update_strength)
         ratings.loc[ratings.filename==image2].rating =0
         os.remove(image2_path)
-        return image2
+        return True
     # skip scoring pair
     elif keypressed in ['up', 'backspace', '`']:
         print(f"\t{image1, image2}")
-        return None 
+        return False 
     # exit program
     else:
         exit()
-    return None

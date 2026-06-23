@@ -13,9 +13,10 @@ def score_batches_images(args):
             img1, img2 = choose_img_pair(batch_imgs)
             hashed = gen_pair_hash(img1, img2)
             if hashed not in checked_hash:
-                pairs_checked+=1
                 checked_hash.add(hashed)
-                update_images(fig, axes, img1, img2, ratings, target_path, update_strength)
+                checked_bool = update_images(fig, axes, img1, img2, ratings, target_path, update_strength)
+                if checked_bool: 
+                    pairs_checked+=1
             if pairs_checked>=pairs_per_round:
                 break
             if check_counter==max_times_checked:
