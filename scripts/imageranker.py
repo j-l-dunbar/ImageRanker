@@ -23,7 +23,7 @@ def score_batches_images(rounds, pairs_per_round, **args):
                 break
             if check_counter==max_times_checked:
                 print("Couldn't find enough valid pairs")
-        print(f'Finished Round {check_pairs_round}')
+        # print(f'{check_pairs_round}', end=' ')
 
 if __name__=='__main__':
     default_args = {    
