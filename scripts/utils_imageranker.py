@@ -70,7 +70,7 @@ def arg_parser(target_path, windows_amp, update_strength, batch_size, pairs_per_
                 'windows_amp' : args.windows_amp,
                 'update_strength' : args.update_strength,
                 'batch_size' : args.batch_size,
-                'pairs_per_round' : args.pairs_checked if args.n_pairs_checked else args.batch_size,
+                'pairs_per_round' : args.n_pairs_checked if args.n_pairs_checked else args.batch_size,
                 'rounds' : args.rounds ,
                 'fullscreen' : args.fullscreen,
     }
@@ -89,8 +89,9 @@ def display_args(args_dict):
 ### Setup Dataframe
 def check_for_imgs(target_path, valid_img_types=['.jpeg', '.jpg', '.png', '.webp']):
     ''' find all the valid images in the target path '''
+    imgs_in_target=[]
     for root, dirs, files in os.walk(target_path):
-        imgs_in_target = [name for name in files if os.path.splitext(name)[-1] in valid_img_types]
+        [imgs_in_target.append(name) for name in files if os.path.splitext(name)[-1] in valid_img_types]
     return imgs_in_target
 
 def get_ratings_file(ratings_path, default_ratings): 
@@ -135,7 +136,7 @@ def populate_missing_imgs(image_list, ratings, alt_ratings, default_score=1000):
 def save_updated_ratings(ratings, ratings_path):
     ratings.to_csv(ratings_path, columns=['filename', 'rating'], index=False)
 
-def read_csv_df(ratings_path, df_ratings=pd.DataFrame()):
+def read_csv_df(ratings_path, df_ratings=None):
     ''' read in the ratings file as a csv to a pandas dataframe '''            
     if os.path.exists(ratings_path):
         with open(ratings_path) as f: 
@@ -173,10 +174,11 @@ def init_img_ratings(target_path, windows_amp,
     ratings_path = os.path.join(target_path, fname_ratings)
     alt_ratings_path = os.path.join(target_path,fname_alt_ratings)
     columns = ['filename', 'rating']
+    default_frame = pd.DataFrame(columns=columns)
     ratings = get_ratings_file(ratings_path, 
-                               default_ratings=pd.DataFrame(columns=columns))
+                               default_ratings=default_frame)
     alt_ratings = get_ratings_file(alt_ratings_path, 
-                                   default_ratings=pd.DataFrame(columns=columns))
+                                   default_ratings=default_frame)
     ratings, count = populate_missing_imgs(image_list, ratings, alt_ratings, default_score)
     save_updated_ratings(ratings, ratings_path)
     if any(ratings.rating!=default_score):
@@ -204,7 +206,7 @@ def define_score_window(centre, amplitude):
 
 def slice_valid_imgs(ratings, score_windows):
     ''' find all images that are within the valid score window '''
-    if score_windows==None: 
+    if score_windows is None: 
         return ratings
     mask = pd.Series(ratings.filename=='') # TODO this should be something like np.oneslike...
     for (lo, hi) in score_windows:
@@ -226,7 +228,7 @@ def make_image_batch(ratings, target_areas, batch_size=100, retrys=15):
     valid_images = slice_valid_imgs(ratings, score_windows)
     batch_imgs = select_batch(valid_images, batch_size)
     if len(batch_imgs)<batch_size and retrys>0: 
-        print(f"Couldn't find sufficient images in range(s) {score_windows}...")
+        print(f"Insufficient images in {score_windows}...")
         # expand the target areas
         target_areas = [(cent, (amp+1)*1.25) for [cent, amp] in target_areas]
         batch_imgs = make_image_batch(ratings, target_areas, batch_size, retrys-1)
@@ -314,14 +316,14 @@ def update_images(fig, axes, image1, image2, ratings, target_path,
     try:
         image1_data = load_image(image1_path)
         ax1.imshow(image1_data)
-    except:
+    except Exception:
         print(f'could not display image {image1=}...')
         i -=1
         return i
     try:
         image2_data = load_image(image2_path)
         ax2.imshow(image2_data)
-    except:
+    except Exception:
         print(f'could not display image {image2=}...')
         i -=1
         return i
