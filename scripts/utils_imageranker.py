@@ -11,6 +11,12 @@ from PIL import Image, ImageOps
 from matplotlib.backend_bases import KeyEvent
 
 
+class ImageRankerApp():
+    def __init__(self):
+        pass
+    
+    
+
 ### accept command line arguments
 def arg_parser(target_path, windows_amp, update_strength, batch_size, pairs_per_round, rounds, fullscreen):
     ''' Accepts commandline arguments '''
