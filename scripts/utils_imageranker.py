@@ -42,7 +42,7 @@ class ImageRankerApp():
                         default_score=1000, ):
         ''' reads in valid image files from the target path
         sets up a ratings file to record the scores '''
-        image_list = self.check_for_imgs(target_path)
+        image_list = self.check_for_imgs()
         ratings_path = os.path.join(target_path, fname_ratings)
         alt_ratings_path = os.path.join(target_path,fname_alt_ratings)
         columns = ['filename', 'rating']
@@ -91,7 +91,6 @@ class ImageRankerApp():
         self.release_times[key] = time.time()
 
 
-
     def update_images(self, image1, image2, text_color='k', face_color='k'):
         ''' shows two images, and accepts user prompt for winner '''
         ax1, ax2 = self.axes
@@ -104,13 +103,13 @@ class ImageRankerApp():
         image2_path = os.path.join(self.target_path, image2)
         self.fig.patch.set_facecolor(face_color) 
         try:
-            image1_data = self.load_images_wrap(image1_path)
+            image1_data = load_image(image1_path)
             ax1.imshow(image1_data)
         except Exception:
             print(f'could not display image {image1=}...')
             return False
         try:
-            image2_data = self.load_images_wrap(image2_path)
+            image2_data = load_image(image2_path)
             ax2.imshow(image2_data)
         except Exception:
             print(f'could not display image {image2=}...')
@@ -155,12 +154,12 @@ class ImageRankerApp():
             exit()
     
     ### Setup Dataframe
-    def check_for_imgs(self, target_path, valid_img_types=None):
+    def check_for_imgs(self, valid_img_types=None):
         ''' find all the valid images in the target path '''
         if valid_img_types is None: 
             valid_img_types = ['.jpeg', '.jpg', '.png', '.webp']
         imgs_in_target=[]
-        for root, dirs, files in os.walk(target_path):
+        for root, dirs, files in os.walk(self.target_path):
             for name in files:
                 if os.path.splitext(name)[-1] in valid_img_types:
                     imgs_in_target.append(name)
@@ -246,9 +245,6 @@ class ImageRankerApp():
     def expected_score(self, rating1, rating2):
         ''' Elo score adjustment '''
         return (1 / (1 + 10 ** ((rating2 - rating1) / 400)))
-
-    def load_images_wrap(self, im_path, max_size=(1920,1080)):
-        return load_image(im_path, max_size)
 
 @lru_cache(maxsize=64)
 def load_image(im_path, max_size=(1920,1080)):
