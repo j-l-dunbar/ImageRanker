@@ -22,8 +22,6 @@ class ImageRankerApp():
         self.fullscreen = fullscreen
         self.fname_ratings = fname_ratings
         self.ratings_path = os.path.join(target_path, fname_ratings)
-        
-        
 
     def setup_ratings_df(self):
         ''' read the ratings data, make the df, init the plots, return the relevant variables for processing '''
@@ -252,6 +250,7 @@ def load_image(im_path, max_size=(1920,1080)):
     return img
 
 
+
 ### accept command line arguments
 def arg_parser(target_path, windows_amp, update_strength, batch_size, pairs_per_round, rounds, fullscreen):
     ''' Accepts commandline arguments '''
@@ -326,7 +325,7 @@ def display_args(args_dict):
         print(f"\t{key:>20} : {value}")
 
 
-### Select a batch of images
+### Select and compare batches of images
 def define_score_window(centre, amplitude):
     ''' converts a centre and amplitue into an equivalent min-max range '''
     max_score = centre + amplitude
@@ -361,9 +360,6 @@ def make_image_batch(ratings, windows_amp, batch_size=100, retries=15, **args):
         batch_imgs = make_image_batch(ratings, windows_amp, batch_size, retries-1)
     return batch_imgs
 
-
-
-### Score Pairs Within Batch Images
 def choose_img_pair(batch_imgs):
     ''' choose 2 images to be compared, that haven't yet beeen compared '''
     img1, img2 = batch_imgs.filename.sample(n=2)
