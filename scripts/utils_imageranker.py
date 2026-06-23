@@ -79,10 +79,10 @@ def arg_parser(target_path, windows_amp, update_strength, batch_size, pairs_per_
 
 def display_args(args_dict):
     ''' display the arguments to be fed into the script '''
-    print(f"\t{'Name':>20}  {'Value'}")
-    print(f"\t{10*'-':>20}  {10*'-'}")
+    print(f"\t{'Name':>20}   {'Value'}")
+    print(f"\t{10*'-':>20}   {10*'-'}")
     for key,value in args_dict.items():
-        print(f"\t{key:>20}: {value}")
+        print(f"\t{key:>20} : {value}")
 
 
 
