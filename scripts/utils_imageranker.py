@@ -206,19 +206,19 @@ def select_batch(valid_images, group_size):
         return valid_images
     return valid_images.sample(n=group_size)
 
-def make_image_batch(ratings, target_areas, group_size=100, retrys=15):
+def make_image_batch(ratings, target_areas, batch_size=100, retrys=15):
     ''' takes a ratings file and some ratings windows from which to sample
         returns a slice of the df according to group_size 
         the sample windows will group upto `retrys` times if too few targets found
     '''
     score_windows = [define_score_window(cent, amp) for [cent, amp] in target_areas] if target_areas else None
     valid_images = slice_valid_imgs(ratings, score_windows)
-    batch_imgs = select_batch(valid_images, group_size)
-    if len(batch_imgs)<group_size and retrys>0: 
+    batch_imgs = select_batch(valid_images, batch_size)
+    if len(batch_imgs)<batch_size and retrys>0: 
         print(f"Couldn't find sufficient images in range(s) {score_windows}...")
         # expand the target areas
         target_areas = [(cent, (amp+1)*1.25) for [cent, amp] in target_areas]
-        batch_imgs = make_image_batch(ratings, target_areas, group_size, retrys-1)
+        batch_imgs = make_image_batch(ratings, target_areas, batch_size, retrys-1)
     return batch_imgs
 
 
@@ -290,7 +290,7 @@ def load_image(im_path, max_size=(1920,1080)):
     return img
 
 def update_images(fig, axes, image1, image2, ratings, target_path, 
-                  i, update_strength, text_color='k', face_color='k'):
+                  update_strength, i, text_color='k', face_color='k'):
     ''' shows two images, and accepts user prompt for winner '''
     ax1, ax2 = axes
     # clear the old images

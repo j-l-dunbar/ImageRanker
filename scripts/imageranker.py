@@ -5,7 +5,7 @@ def score_batches_images(args):
         waits for user input to select a winner '''
     fig, axes, ratings, target_path, update_strength, windows_amp, batch_size, pairs_per_round, rounds = setup_ratings_df(**args)
     for round in range(1,rounds+1):    
-        batch_imgs = make_image_batch(ratings, windows_amp, group_size=batch_size)
+        batch_imgs = make_image_batch(ratings, windows_amp, batch_size)
         checked_hash = set()
         pairs_checked = 0
         max_times_checked = 20*pairs_per_round
@@ -15,7 +15,7 @@ def score_batches_images(args):
             if hashed not in checked_hash:
                 pairs_checked+=1
                 checked_hash.add(hashed)
-                update_images(fig, axes, img1, img2, ratings, target_path, i=0, update_strength=update_strength)
+                update_images(fig, axes, img1, img2, ratings, target_path, update_strength, i=0)
             if pairs_checked>=pairs_per_round:
                 break
             if check_counter==max_times_checked:
